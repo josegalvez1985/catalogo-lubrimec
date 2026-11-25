@@ -1,0 +1,125 @@
+# Lubrimec — reglas del proyecto
+
+Sitio catálogo/e-commerce de LUBRIMEC (lubricentro en San Lorenzo, Paraguay), en producción en https://www.lubrimec.shop. El README describe páginas, endpoints y funcionalidades; este archivo tiene las reglas que no se rompen. Escribir en español (voseo, como el sitio).
+
+## Stack
+
+- Vite 5 + React 18 + TypeScript 5 (`strict: false`), Tailwind 3 + shadcn/ui (Radix), React Router 6, React Query 5, Framer Motion, Lucide. Tests con Vitest + Testing Library (jsdom).
+- Backend: Oracle APEX / ORDS en oracleapex.com, esquema `JOSEGALVEZ`, módulo `paginaweb`, `cod_empresa=24`. Los scripts de `sql/` los corre el usuario a mano en SQL Workshop.
+- Deploy: cada push a `main` publica en GitHub Pages (`.github/workflows/deploy.yml` → rama `gh-pages`, dominio en `public/CNAME`). **Un push es una publicación en producción.**
+
+## Reglas
+
+### Negocio y contenido
+- Por ahora el negocio **solo vende**: ni el sitio ni el asistente mencionan servicios de taller (cambio de aceite, colocación, mantenimiento). `/servicios` redirige al catálogo.
+- No hay usuarios ni pago en línea: los pedidos y consultas salen por WhatsApp.
+- Datos del negocio (teléfono, dirección, mapa, horarios, FAQ) solo en `src/data/negocio.ts`; WhatsApp, `API_BASE`, descuentos (`DESCUENTO_PORCENTAJE`, `DESCUENTO_MAYORISTA`) y `ASISTENTE_HABILITADO` solo en `src/lib/config.ts`. Nunca repetirlos a mano en otro archivo.
+- Precios en guaraníes con `Intl.NumberFormat("es-PY")` y prefijo `Gs.`.
+- Si un cambio altera lo que el cliente ve o puede hacer (páginas, precios, políticas, pasos), actualizar en el mismo cambio la guía del asistente (`armarGuia()` en `src/lib/asistente.ts`) y, si corresponde, `src/data/negocio.ts`.
+
+### Frontend
+- UI con los componentes de `src/components/ui/` (shadcn) y los tokens de color de `src/index.css` (`primary`, `accent`, etc.), que tienen variante clara y oscura. Nada de colores sueltos que rompan el modo oscuro.
+- Datos remotos solo con React Query, con el patrón de `src/hooks/` (`useRubros`, `useArticulos`): `fetch` a `${API_BASE}/josegalvez/paginaweb/...`, seguir la paginación `next.$ref` de ORDS y usar el fallback local de `src/data/` cuando existe.
+- Peticiones POST a ORDS: **solo "simples" para CORS** (sin body o con body `text/plain` y únicamente el header `Accept`), así el navegador no manda preflight OPTIONS. Ver `useVisitas.tsx` y `asistente.ts`.
+- **Sin Service Worker ni caché persistente de datos.** `public/sw.js` es un kill switch y `src/main.tsx` desregistra SW viejos: no reintroducir PWA ni caché de datos. En `localStorage` van solo las claves listadas en el README (tema, carrito, pedido mayorista, dispositivo y botón del asistente).
+- Imágenes exportables (cotización, pedido mayorista, producto): usar `src/lib/pngExport.ts` (`calcPixelRatio` respeta los límites de canvas de iOS/Safari), no una copia.
+- Ruta nueva: `App.tsx` + `PAGE_META` en `src/lib/seo.ts` (título ≤ 60 y descripción ≤ 160 caracteres, lo controla `src/test/seo.test.ts`) + `public/sitemap.xml` + Navbar/Footer si corresponde + guía del asistente. `seo.ts` no puede importar React ni el alias `@/` (lo usa `vite.config.ts`).
+- Se sirve en la raíz: `base: '/'` y `BrowserRouter` sin `basename`. Cambiar eso obliga a tocar también `public/404.html`.
+- `src/pages/Index.tsx` y `PwaInstallButton.tsx` están en desuso; no se borran sin preguntar.
+
+### Backend (Oracle / ORDS)
+- Scripts en `sql/`, **idempotentes** (se pueden volver a correr sin perder datos), con el patrón de `sql/visitas.sql`: buscar el módulo por `uri_prefix = 'paginaweb'`, crear el template solo si falta y redefinir handlers. **Nunca** `DEFINE_MODULE` ni `DELETE_MODULE` sobre `paginaweb`: borraría todos los endpoints publicados.
+- Objetos nuevos con prefijo `PW_`. El esquema se comparte con otros sistemas: solo lectura sobre las tablas que no son `PW_*`.
+- Los handlers no emiten `Access-Control-Allow-Origin` (lo pone ORDS; duplicado, el navegador rechaza la respuesta).
+- La clave de la API de Claude vive en `PW_IA_CONFIG` (se carga con `PKG_PW_IA.fijar_clave`). **Nunca** en un archivo del repositorio, ni en el front, ni en un informe.
+- Claude no ejecuta nada contra Oracle: entrega el script y le dice al usuario qué correr y en qué orden. Si se cambia un endpoint de `rubros`/`viscosidades` o el SQL de productos o filtros, avisar que hay que volver a correr `sql/asistente-vistas.sql`.
+
+### Validación
+- Siempre: `npx tsc --noEmit -p tsconfig.app.json`, `npx eslint <archivos cambiados>` y `npm run test` (~10 s). `npm run build` si se tocó `vite.config.ts`, `seo.ts`, `index.html` o `public/`.
+- `npm run lint` completo tiene errores preexistentes: juzgar solo los archivos tocados. Distinguir siempre falla nueva de preexistente.
+- Tests nuevos: cuando el cambio agrega lógica que se puede aislar (como `seo.test.ts`, `visitas.test.tsx`, `mayorista.test.tsx`) o cuando el usuario los pide. Los hooks de datos se mockean con `vi.mock`: los tests nunca pegan a la API real.
+- Nunca afirmar que algo pasa si no se ejecutó.
+
+### Git
+- Sin commit ni push salvo pedido explícito (push = producción). Revisar `git status` antes y después; no pisar cambios locales.
+- Equipo de Claude Code (25/11/2026): los subagentes viven en `.claude/agents/` y los procedimientos (skills) en `.claude/skills/`, versionados (el resto de `.claude/` lo ignora `.gitignore`). Varios repiten reglas de este archivo: cuando una regla cambia (skill `registrar-decision`), actualizar en el mismo cambio cada agente y skill que la mencione. Si no coinciden, prevalece este archivo.
+
+---
+
+# Coordinación del equipo de agentes
+
+Las reglas de arriba prevalecen sobre esta sección cuando haya conflicto.
+
+La sesión principal es el **coordinador**: analiza la solicitud, elige el mínimo equipo necesario, delega, integra y le informa al usuario. Los subagentes no ven la conversación ni se comunican entre sí; el coordinador les pasa el contexto (archivos, lo ya sabido, si el usuario aprobó algo o pidió tests). Las tareas chicas o mecánicas se resuelven directamente, sin delegar.
+
+## Agentes (`.claude/agents/`)
+
+| Agente | Modelo | Modo | Para qué |
+|---|---|---|---|
+| ux-ui-designer | opus | solo lectura | Auditoría y propuesta UX/UI antes de programar una página o flujo |
+| frontend-developer | sonnet | edita | Páginas, componentes, hooks y estilos en React/Tailwind/shadcn |
+| backend-developer | sonnet | edita `sql/` | Scripts PL/SQL y handlers ORDS idempotentes |
+| database-architect | opus | solo lectura | Tablas, vistas, índices y consultas en Oracle; scripts con rollback |
+| api-specialist | sonnet | edita docs y tipos | Contratos de los endpoints de `paginaweb` y su consumo en los hooks |
+| qa-engineer | sonnet | edita tests | Reproducir errores, verificar criterios, correr y escribir tests |
+| security-engineer | opus | solo lectura | CORS, exposición de datos, clave de la IA, abuso del asistente, dependencias |
+| devops-engineer | sonnet | edita config | Build de Vite, workflow de GitHub Pages, dominio, 404/SEO de rutas |
+| code-reviewer | opus | solo lectura | Revisión independiente de cambios antes de commitear |
+| technical-writer | haiku | edita docs | README y documentación para desarrolladores |
+| content-writer | sonnet | edita textos | Textos para clientes, SEO, FAQ y guía del asistente |
+
+"Software Architect" no es un agente: es la sesión principal (o el agente integrado `Plan`). `fable` solo con justificación explícita.
+
+## Skills (`.claude/skills/`)
+
+| Skill | Cuándo |
+|---|---|
+| pagina-react | Crear o modificar una página, componente o hook del sitio |
+| plsql-ords | Escribir o cambiar un script de `sql/` o un endpoint de ORDS |
+| analisis-requisitos | Convertir un pedido en requisitos, criterios y tareas antes de implementar |
+| depuracion-sistematica | Investigar un error; tiene la tabla de fallas conocidas del proyecto |
+| registrar-decision | El usuario elige una alternativa o un error enseña una regla nueva |
+| preparar-publicacion | Antes de un push a `main` (que publica en producción) |
+
+Además: `/code-review`, `/security-review`, `/simplify`, `skill-creator`, `claude-api`.
+
+## Qué agentes usar
+
+| Solicitud | Agentes |
+|---|---|
+| Rediseñar o mejorar una página | ux-ui-designer → **aprobación** → frontend-developer → qa-engineer → code-reviewer |
+| Página nueva | ux-ui-designer + frontend-developer (+ content-writer para textos y SEO) |
+| Endpoint nuevo o cambiado | api-specialist + backend-developer + frontend-developer según impacto |
+| Tabla o vista nueva | database-architect → backend-developer → qa-engineer |
+| Cambios en el asistente | backend-developer (`sql/asistente*.sql`) y/o frontend-developer (`asistente.ts`, `Asistente.tsx`) + security-engineer si cambian herramientas o límites |
+| Corregir un error | qa-engineer o Explore → especialista → code-reviewer |
+| Revisar seguridad | security-engineer + code-reviewer |
+| Preparar publicación | devops-engineer; qa y security según riesgo |
+| Documentar | technical-writer (desarrolladores) / content-writer (clientes) |
+| Cambio que altera lo que ve el cliente | además, content-writer (guía del asistente, FAQ, SEO) |
+
+## Coordinación
+- Análisis independientes en paralelo; dos agentes nunca editan los mismos archivos a la vez.
+- En tareas dependientes, esperar el resultado anterior.
+- Desacuerdo técnico: alternativas, impacto y recomendación.
+
+## Política de optimización de consumo
+- Ejecución directa primero: lo simple o mecánico lo resuelve la sesión principal.
+- Delegar solo cuando aporta valor: especialización, contexto independiente o paralelo justificado.
+- Sin agentes duplicados ni análisis repetidos: lo ya analizado se reutiliza.
+- Modelo según la tarea: haiku/sonnet para lo rutinario; opus para decisiones complejas y auditorías.
+- Contexto mínimo: el pedido al subagente nombra archivos y lo ya sabido; no cargar skills innecesarios.
+- Resultados resumidos: hallazgos, cambios y pendientes; nunca copiar los archivos analizados.
+- Para corregir lo que encontró una revisión, retomar al mismo agente (SendMessage) en vez de lanzar uno nuevo.
+
+## Protocolo
+1. Descubrimiento: `git status`, leer documentación y código afectados, separar hechos de supuestos.
+2. Plan (esperar aprobación si es amplio, sensible o destructivo).
+3. Implementación en cambios chicos, sin tocar archivos ajenos ni eliminar funciones.
+4. Validación: la de la sección "Validación". Nunca afirmar que algo pasó si no se ejecutó.
+5. Entrega: resumen, archivos, agentes usados, validaciones, pendientes del usuario (scripts a correr en APEX, push), prueba manual.
+
+## Seguridad y permisos
+- Sin push, scripts contra Oracle, cambios de dependencias mayores ni comandos destructivos sin aprobación explícita.
+- No sobrescribir cambios locales; revisar `git status` antes y después.
+- Los permisos y confirmaciones de Claude Code siguen vigentes.

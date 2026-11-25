@@ -89,6 +89,11 @@ sql/                             # Scripts de Oracle (SQL Workshop > SQL Scripts
 ├── visitas.sql                  # Contador de visitas
 ├── asistente-vistas.sql         # Vistas que lee el asistente
 └── asistente.sql                # Paquete, tablas y endpoint del asistente
+
+CLAUDE.md                        # Reglas del proyecto + coordinación del equipo de Claude Code
+.claude/
+├── agents/                      # Subagentes de Claude Code (versionados)
+└── skills/                      # Procedimientos del proyecto (versionados)
 ```
 
 ### Datos del negocio
@@ -284,6 +289,41 @@ GitHub Pages no conoce las rutas de React Router, por lo que al recargar o entra
 - Un script en el `<head>` de `index.html` decodifica ese query y restaura la URL real antes de que arranque React Router.
 
 Para las rutas conocidas eso no alcanza para Google: `404.html` responde HTTP 404 y la página no se indexa. Por eso el build genera además `dist/catalogo.html`, `dist/cotizador.html`, etc. (plugin `seoPages` en `vite.config.ts`), copias de `index.html` con el título, la descripción y el canonical de cada página. GitHub Pages sirve `/catalogo` desde `catalogo.html` con 200. Los textos de cada página están en `src/lib/seo.ts`; `<SeoMeta />` los actualiza al navegar dentro de la SPA. Una ruta nueva se agrega ahí y en `public/sitemap.xml`.
+
+## Trabajar con Claude Code
+
+El repositorio trae un equipo de **agentes** y **skills** de Claude Code adaptados a este proyecto. Las reglas del proyecto y la coordinación del equipo están en `CLAUDE.md`; si un agente o skill no coincide con `CLAUDE.md`, manda `CLAUDE.md`.
+
+La sesión principal hace de coordinadora: decide qué agentes intervienen, les pasa el contexto e integra los resultados. Las tareas chicas las resuelve sola. También se puede pedir un agente por nombre ("usá el agente `code-reviewer`") o un skill con `/nombre`. Los agentes y skills nuevos o cambiados se cargan al reiniciar la sesión (o en `/agents`).
+
+**Agentes** (`.claude/agents/`)
+
+| Agente | Modelo | Modo | Para qué |
+|---|---|---|---|
+| `ux-ui-designer` | opus | solo lectura | Auditoría y propuesta UX/UI antes de programar |
+| `frontend-developer` | sonnet | edita | Páginas, componentes, hooks y estilos |
+| `backend-developer` | sonnet | edita `sql/` | Scripts PL/SQL y handlers ORDS idempotentes |
+| `database-architect` | opus | solo lectura | Tablas, vistas, índices y consultas en Oracle |
+| `api-specialist` | sonnet | edita docs y tipos | Contratos de `paginaweb` y su consumo en los hooks |
+| `qa-engineer` | sonnet | edita tests | Reproducir errores, verificar, correr y escribir tests |
+| `security-engineer` | opus | solo lectura | CORS, exposición de datos, clave y abuso del asistente |
+| `devops-engineer` | sonnet | edita config | Build, workflow de GitHub Pages, dominio, rutas y SEO |
+| `code-reviewer` | opus | solo lectura | Revisión independiente antes de commitear |
+| `technical-writer` | haiku | edita docs | README y documentación para desarrolladores |
+| `content-writer` | sonnet | edita textos | Textos para clientes, SEO, FAQ y guía del asistente |
+
+**Skills** (`.claude/skills/`)
+
+| Skill | Cuándo |
+|---|---|
+| `pagina-react` | Crear o modificar una página, componente o hook |
+| `plsql-ords` | Escribir o cambiar un script de `sql/` o un endpoint ORDS |
+| `analisis-requisitos` | Convertir un pedido en requisitos y tareas antes de implementar |
+| `depuracion-sistematica` | Investigar un error (tabla de fallas conocidas del proyecto) |
+| `registrar-decision` | Dejar por escrito una decisión o regla nueva en `CLAUDE.md` |
+| `preparar-publicacion` | Antes de un push a `main` (que publica en producción) |
+
+Reglas que el equipo respeta: valida con `tsc`, `eslint` sobre los archivos tocados y `npm run test`; los scripts de `sql/` los corre el usuario en APEX, nunca Claude; sin commit ni push sin pedido explícito (un push a `main` publica).
 
 ## Notas adicionales
 

@@ -23,5 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
-# Configuracion local del editor
-.claude/
+# Configuracion local de Claude Code. Los agentes y skills del equipo si se
+# versionan (ver CLAUDE.md).
+.claude/*
+!.claude/agents/
+!.claude/skills/
