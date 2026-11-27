@@ -27,8 +27,12 @@
 > - **Frontend**: `src/components/Asistente.tsx` (botón, tarjeta flotante en escritorio y hoja en
 >   el celular, sin correr el layout), `src/components/Markdown.tsx` (el anexo D, con enlaces
 >   internos `/catalogo?q=...` por React Router) y `src/lib/asistente.ts` (sin `authFetch` ni
->   sesión). Se prende con `ASISTENTE_HABILITADO` en `src/lib/config.ts` (hoy, solo en
->   `npm run dev`).
+>   sesión). Se prende con `ASISTENTE_HABILITADO` en `src/lib/config.ts` (hoy en `true`: sale en
+>   producción).
+> - **Botón (27/11/2026)**: una pastilla con el ícono y el texto "Consultá" (un ícono solo no lo
+>   entendía un cliente no técnico), que se puede arrastrar (`lubrimec_asistente_boton`). En el
+>   celular sube en `/mayorista` y en `/carrito` con productos, para no tapar la barra de abajo.
+>   Botones de 44px y textos de 12px o más.
 >
 > El resto de este archivo es la guía de ethos (con la nota de alquiGO), como referencia.
 

@@ -17,7 +17,20 @@
     --popover-foreground: 30 15% 12%;
 
     --primary: 36 100% 42%;
-    --primary-foreground: 0 0% 100%;
+    /* Texto oscuro sobre el ámbar: el blanco daba 3:1 (no cumple AA); así da 5,3:1. */
+    --primary-foreground: 30 15% 12%;
+    /* Ámbar para TEXTO (precios, enlaces): el --primary como texto daba 2,9:1; este, 5,6:1. */
+    --primary-text: 32 100% 30%;
+
+    /* Estados y marca, con contraste AA (≥ 4,5:1) en claro y oscuro. */
+    --whatsapp: 142 72% 29%;
+    --whatsapp-foreground: 0 0% 100%;
+    --success: 142 72% 29%;
+    --success-foreground: 0 0% 100%;
+    --warning: 26 90% 37%;
+    --warning-foreground: 0 0% 100%;
+    --promo: 0 74% 42%;
+    --promo-foreground: 0 0% 100%;
 
     --secondary: 36 30% 94%;
     --secondary-foreground: 30 15% 18%;
@@ -26,21 +39,21 @@
     --muted-foreground: 30 12% 28%;
 
     --accent: 36 100% 42%;
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 30 15% 12%;
 
     --destructive: 0 84% 55%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 30 10% 88%;
     --input: 30 10% 88%;
-    --ring: 36 100% 42%;
+    --ring: 32 100% 30%;
 
     --radius: 0.75rem;
 
     --sidebar-background: 40 30% 96%;
     --sidebar-foreground: 30 15% 12%;
     --sidebar-primary: 36 100% 42%;
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary-foreground: 30 15% 12%;
     --sidebar-accent: 36 30% 92%;
     --sidebar-accent-foreground: 30 15% 18%;
     --sidebar-border: 30 10% 88%;
@@ -60,6 +73,16 @@
 
     --primary: 36 100% 44%;
     --primary-foreground: 0 0% 6%;
+    --primary-text: 36 100% 50%;
+
+    --whatsapp: 142 72% 29%;
+    --whatsapp-foreground: 0 0% 100%;
+    --success: 142 69% 58%;
+    --success-foreground: 0 0% 6%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 0 0% 6%;
+    --promo: 0 91% 71%;
+    --promo-foreground: 0 0% 6%;
 
     --secondary: 0 0% 16%;
     --secondary-foreground: 0 0% 88%;
@@ -127,5 +150,21 @@
   /* smooth scrolling site-wide */
   html {
     scroll-behavior: smooth;
+  }
+}
+
+/* Quien pide menos movimiento en su sistema no ve animaciones ni desplazamiento suave
+   (Framer Motion lo respeta con <MotionConfig reducedMotion="user"> en App.tsx). */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

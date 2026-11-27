@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import tikTokIcon from "@/assets/icons/tik-tok.svg";
 import whatsappIcon from "@/assets/icons/whatsapp.svg";
-import { DIRECCION, HORARIOS, MAPA_EMBED_URL, MAPA_URL, PREGUNTAS_FRECUENTES } from "@/data/negocio";
+import { DIRECCION, HORARIOS, MAPA_EMBED_URL, MAPA_URL, PREGUNTAS_FRECUENTES, TELEFONO } from "@/data/negocio";
+import { WHATSAPP_NUMBER } from "@/lib/config";
+
+const WA_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -29,23 +32,23 @@ const CONTACT_METHODS = [
   {
     icon: MessageCircle,
     label: "WhatsApp",
-    value: "+595 974 759 037",
-    href: "https://wa.me/595974759037",
+    value: TELEFONO,
+    href: WA_URL,
     desc: "Respuesta en pocos minutos",
-    color: "text-green-600 dark:text-green-400",
-    bg: "bg-green-400/10",
-    border: "border-green-400/30",
+    color: "text-success",
+    bg: "bg-success/10",
+    border: "border-success/30",
     external: true,
   },
   {
     icon: Phone,
     label: "Teléfono",
-    value: "+595 974 759 037",
-    href: "tel:+595974759037",
+    value: TELEFONO,
+    href: `tel:${TELEFONO.replace(/\s+/g, "")}`,
     desc: "Lun a Sáb en horario comercial",
-    color: "text-sky-600 dark:text-sky-400",
-    bg: "bg-sky-400/10",
-    border: "border-sky-400/30",
+    color: "text-foreground",
+    bg: "bg-muted",
+    border: "border-border",
     external: false,
   },
   {
@@ -54,9 +57,9 @@ const CONTACT_METHODS = [
     value: DIRECCION,
     href: MAPA_URL,
     desc: "Ver en Google Maps",
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-400/10",
-    border: "border-amber-400/30",
+    color: "text-primary-text",
+    bg: "bg-primary/10",
+    border: "border-primary/30",
     external: true,
   },
 ];
@@ -89,7 +92,7 @@ export default function Contacto() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const url = `https://wa.me/595974759037?text=${buildWhatsAppMessage()}`;
+    const url = `${WA_URL}?text=${buildWhatsAppMessage()}`;
     window.open(url, "_blank");
   };
 
@@ -105,7 +108,7 @@ export default function Contacto() {
             variants={fadeUp}
             initial="hidden"
             animate="visible"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-widest mb-4"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary-text text-xs font-semibold uppercase tracking-widest mb-4"
           >
             <Sparkles className="w-3.5 h-3.5" />
             Hablemos
@@ -194,7 +197,7 @@ export default function Contacto() {
                 </div>
                 <div>
                   <label htmlFor="contact-phone" className="block text-xs font-semibold text-foreground uppercase tracking-wider mb-2">
-                    Teléfono
+                    Teléfono <span className="normal-case font-normal text-muted-foreground">(opcional)</span>
                   </label>
                   <input
                     id="contact-phone"
@@ -202,8 +205,12 @@ export default function Contacto() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+595 ..."
+                    aria-describedby="contact-phone-help"
                     className="w-full bg-background border border-border rounded-xl py-3 px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition"
                   />
+                  <p id="contact-phone-help" className="text-xs text-muted-foreground mt-1.5">
+                    Solo si querés que te llamemos.
+                  </p>
                 </div>
               </div>
 
@@ -244,7 +251,7 @@ export default function Contacto() {
               <button
                 type="submit"
                 disabled={!isFormValid}
-                className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold text-sm transition-all hover:scale-[1.02] disabled:opacity-50 disabled:pointer-events-none shadow-lg shadow-green-500/20"
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-whatsapp hover:bg-whatsapp/90 text-whatsapp-foreground font-bold text-sm min-h-11 transition-all hover:scale-[1.02] disabled:opacity-50 disabled:pointer-events-none shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <Send className="w-4 h-4" />
                 Enviar por WhatsApp
@@ -295,7 +302,7 @@ export default function Contacto() {
               </div>
               <a
                 href="mailto:lubrimec15@gmail.com"
-                className="text-sm text-primary hover:underline break-all"
+                className="text-sm text-primary-text hover:underline break-all"
               >
                 lubrimec15@gmail.com
               </a>
@@ -306,11 +313,11 @@ export default function Contacto() {
               <h3 className="text-base font-bold text-foreground mb-4">Seguinos</h3>
               <div className="flex gap-3">
                 <a
-                  href="https://wa.me/595974759037"
+                  href={WA_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="WhatsApp"
-                  className="w-10 h-10 rounded-xl bg-white hover:bg-gray-100 flex items-center justify-center transition-all hover:scale-110"
+                  className="size-11 rounded-xl bg-white hover:bg-gray-100 flex items-center justify-center transition-all hover:scale-110"
                 >
                   <img src={whatsappIcon} alt="WhatsApp" className="w-8 h-8" />
                 </a>
@@ -319,7 +326,7 @@ export default function Contacto() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"
-                  className="w-10 h-10 rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-all hover:scale-110"
+                  className="size-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-all hover:scale-110"
                 >
                   <Facebook className="w-5 h-5" />
                 </a>
@@ -328,7 +335,7 @@ export default function Contacto() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
-                  className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white flex items-center justify-center transition-all hover:scale-110"
+                  className="size-11 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white flex items-center justify-center transition-all hover:scale-110"
                 >
                   <Instagram className="w-5 h-5" />
                 </a>
@@ -337,7 +344,7 @@ export default function Contacto() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="TikTok"
-                  className="w-10 h-10 rounded-xl bg-black hover:bg-gray-800 text-white flex items-center justify-center transition-all hover:scale-110"
+                  className="size-11 rounded-xl bg-black hover:bg-gray-800 text-white flex items-center justify-center transition-all hover:scale-110"
                 >
                   <img src={tikTokIcon} alt="TikTok" className="w-7 h-7" />
                 </a>
@@ -357,7 +364,7 @@ export default function Contacto() {
             viewport={{ once: true }}
             className="text-center mb-8"
           >
-            <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">Ubicación</p>
+            <p className="text-sm font-semibold text-primary-text uppercase tracking-widest mb-2">Ubicación</p>
             <h2 className="text-3xl md:text-4xl font-bold text-foreground" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               VENINOS A VISITAR
             </h2>
@@ -406,7 +413,7 @@ export default function Contacto() {
             viewport={{ once: true }}
             className="text-center mb-10"
           >
-            <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">Preguntas frecuentes</p>
+            <p className="text-sm font-semibold text-primary-text uppercase tracking-widest mb-2">Preguntas frecuentes</p>
             <h2 className="text-3xl md:text-4xl font-bold text-foreground" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               RESPUESTAS RÁPIDAS
             </h2>
@@ -430,13 +437,13 @@ export default function Contacto() {
                   <button
                     onClick={() => setOpenFaq(isOpen ? null : i)}
                     aria-expanded={isOpen}
-                    className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-card/40 transition-colors"
+                    className="w-full flex items-center justify-between gap-4 px-5 py-4 min-h-11 text-left hover:bg-card/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
-                    <span className={`text-sm font-semibold ${isOpen ? "text-primary" : "text-foreground"}`}>
+                    <span className={`text-sm font-semibold ${isOpen ? "text-primary-text" : "text-foreground"}`}>
                       {item.q}
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 shrink-0 transition-transform ${isOpen ? "rotate-180 text-primary" : "text-muted-foreground"}`}
+                      className={`w-5 h-5 shrink-0 transition-transform ${isOpen ? "rotate-180 text-primary-text" : "text-muted-foreground"}`}
                     />
                   </button>
                   <AnimatePresence initial={false}>

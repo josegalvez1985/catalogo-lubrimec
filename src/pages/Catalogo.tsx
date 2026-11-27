@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, Search, PackageSearch, X, Menu, Percent, ClipboardList } from "lucide-react";
+import { ArrowUp, Search, PackageSearch, X, SlidersHorizontal, Percent, ClipboardList, CloudOff, RefreshCw, MessageCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useArticulos } from "@/hooks/useArticulos";
+import { useArticulos, conPrecioWeb, normalizarViscosidad } from "@/hooks/useArticulos";
 import { useViscosidades } from "@/hooks/useViscosidades";
 import ArticleCard from "@/components/ArticleCard";
 import ProductModal from "@/components/ProductModal";
@@ -13,7 +13,9 @@ import FilterSidebar from "@/components/FilterSidebar";
 import type { Articulo } from "@/hooks/useArticulos";
 import { computeRankBadges } from "@/lib/salesRanking";
 import type { RankBadge } from "@/lib/salesRanking";
-import { ASISTENTE_HABILITADO, DESCUENTO_PORCENTAJE } from "@/lib/config";
+import { ASISTENTE_HABILITADO, DESCUENTO_PORCENTAJE, WHATSAPP_NUMBER } from "@/lib/config";
+
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const Catalogo = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,6 +33,14 @@ const Catalogo = () => {
   const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get("q") || "");
   const [activeRubroIds, setActiveRubroIds] = useState<number[]>(() => parseIds("rubro"));
   const [activeViscosidadIds, setActiveViscosidadIds] = useState<number[]>(() => parseIds("viscosidad"));
+  // `?viscosidad=20W50` (texto, normalizado) se resuelve a ids cuando cargan las viscosidades
+  const viscosidadTextoPendiente = useRef<string[]>(
+    (searchParams.get("viscosidad") || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s !== "" && !Number.isFinite(Number(s)))
+      .map(normalizarViscosidad)
+  );
   const [activeMarcaIds, setActiveMarcaIds] = useState<number[]>(() => parseIds("marca"));
   const [stockFilter, setStockFilter] = useState<"todos" | "stock" | "sin">(
     (searchParams.get("stock") as "todos" | "stock" | "sin") || "stock"
@@ -84,9 +94,19 @@ const Catalogo = () => {
 
   const { rubros, loading: rubrosLoading, error: rubrosError } = useRubros();
 
-  const { articulos, loading: articulosLoading, error: articulosError } = useArticulos();
+  const { articulos, loading: articulosLoading, error: articulosError, refetch: refetchArticulos, fetching: articulosFetching } = useArticulos();
   const { viscosidades, loading: viscosidadesLoading, error: viscosidadesError } = useViscosidades();
   const { marcas, loading: marcasLoading, error: marcasError } = useMarcas();
+
+  useEffect(() => {
+    if (viscosidadesLoading || viscosidadTextoPendiente.current.length === 0) return;
+    const buscados = viscosidadTextoPendiente.current;
+    viscosidadTextoPendiente.current = [];
+    const ids = viscosidades
+      .filter((v) => buscados.includes(normalizarViscosidad(v.descripcion)))
+      .map((v) => v.id_viscosidad);
+    if (ids.length) setActiveViscosidadIds((prev) => Array.from(new Set([...prev, ...ids])));
+  }, [viscosidadesLoading, viscosidades]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -167,17 +187,21 @@ const Catalogo = () => {
   }, [activeViscosidadIds, viscosidadesDisponibles]);
 
   // En catálogo: precio de lista (API) con el descuento fijo aplicado
-  const articulosConPrecio = articulos.map((a) => ({
-    ...a,
-    precioLista: a.precio ?? null,
-    precio: a.precio != null ? Math.round(a.precio * (1 - DESCUENTO_PORCENTAJE / 100)) : a.precio,
-  }));
+  const articulosConPrecio = articulos.map(conPrecioWeb);
+
+  // "20 w 50" y "20W-50" buscan lo mismo; solo se aplica si la consulta trae un número
+  const qViscosidad = /\d/.test(q) ? normalizarViscosidad(q) : "";
 
   const displayedArticulos = articulosConPrecio.filter((a) => {
     const descripcion = (a.descripcion_articulo || "").toLowerCase();
     const marca = (a.descripcion_marca || "").toLowerCase();
     const rubro = (a.descripcion_rubro || "").toLowerCase();
-    const matchesSearch = q === "" ? true : descripcion.includes(q) || marca.includes(q) || rubro.includes(q);
+    const matchesSearch = q === "" ? true
+      : descripcion.includes(q) || marca.includes(q) || rubro.includes(q)
+        || (qViscosidad !== "" && (
+          normalizarViscosidad(a.descripcion_viscosidad) === qViscosidad
+          || normalizarViscosidad(a.descripcion_articulo).includes(qViscosidad)
+        ));
     const matchesRubro = activeRubroIds.length ? (a.id_rubro != null && activeRubroIds.includes(a.id_rubro)) : true;
     const matchesViscosidad = activeViscosidadIds.length ? (a.id_viscosidad != null && activeViscosidadIds.includes(a.id_viscosidad)) : true;
     const matchesMarca = activeMarcaIds.length ? (a.id_marca != null && activeMarcaIds.includes(a.id_marca)) : true;
@@ -233,6 +257,11 @@ const Catalogo = () => {
     [activeMarcaIds, marcas, articulos]
   );
 
+  const filtrosActivosCount = activeRubroIds.length + activeViscosidadIds.length + activeMarcaIds.length + (stockFilter !== "stock" ? 1 : 0);
+  // Error real: sin ningún dato para mostrar. No se confunde con "sin resultados".
+  const sinDatosPorError = !!articulosError && !articulosLoading && articulos.length === 0;
+  const whatsappConsultaUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hola, quiero consultar por productos de Lubrimec.")}`;
+
   const hasActiveFilters = activeRubroIds.length > 0 || activeViscosidadIds.length > 0 || activeMarcaIds.length > 0 || stockFilter !== "stock" || debouncedSearch !== "";
 
   return (
@@ -254,7 +283,7 @@ const Catalogo = () => {
             Lubricantes, aceites, filtros y más — filtrá por categoría, marca y viscosidad.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-promo text-promo-foreground">
               <Percent className="w-4 h-4" />
               {DESCUENTO_PORCENTAJE}% de descuento en todos los productos
             </p>
@@ -262,7 +291,7 @@ const Catalogo = () => {
                 catálogo de a un producto: el acceso va justo donde mira el precio. */}
             <Link
               to="/mayorista"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium text-muted-foreground border border-border hover:text-foreground hover:bg-secondary/50 transition"
+              className={`inline-flex items-center gap-1.5 px-3 py-1 min-h-11 rounded-full text-sm font-medium text-muted-foreground border border-border hover:text-foreground hover:bg-secondary/50 transition ${focusRing}`}
             >
               <ClipboardList className="w-4 h-4" />
               ¿Comprás por volumen? Armá tu pedido mayorista
@@ -298,14 +327,16 @@ const Catalogo = () => {
         {/* Main content */}
         <main className="flex-1 w-full">
         {/* Sticky search bar */}
-        <div className={`sticky top-16 z-40 pb-4 pt-3 px-4 bg-background/95 backdrop-blur-md transition-shadow ${isScrolled ? "border-b border-border shadow-sm" : ""}`}>
+        <div className={`sticky top-16 z-40 pb-4 pt-3 px-4 bg-background/95 md:backdrop-blur-md transition-shadow ${isScrolled ? "border-b border-border shadow-sm" : ""}`}>
           <div className="flex items-center gap-3 mb-4">
             <button
+              type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg border border-border text-foreground hover:bg-secondary/50 transition-colors"
-              aria-label="Abrir filtros"
+              className={`lg:hidden shrink-0 flex items-center justify-center gap-2 px-3 min-h-11 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-secondary/50 transition-colors ${focusRing}`}
+              aria-label={filtrosActivosCount > 0 ? `Abrir filtros, ${filtrosActivosCount} activos` : "Abrir filtros"}
             >
-              <Menu className="w-5 h-5" />
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              Filtros{filtrosActivosCount > 0 ? ` (${filtrosActivosCount})` : ""}
             </button>
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground z-10 pointer-events-none" />
@@ -315,12 +346,13 @@ const Catalogo = () => {
                 value={search}
                 onChange={handleSearchChange}
                 aria-label="Buscar productos, marcas, rubros"
-                className={`w-full bg-card/60 backdrop-blur-sm border border-border rounded-2xl py-3 pl-12 pr-10 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition ${isScrolled ? "shadow-lg shadow-black/10" : ""}`}
+                className={`w-full bg-card md:bg-card/60 md:backdrop-blur-sm border border-border rounded-2xl min-h-11 py-3 pl-12 pr-12 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background transition ${isScrolled ? "shadow-lg shadow-black/10" : ""}`}
               />
               {search && (
                 <button
                   onClick={() => { setSearch(""); setDebouncedSearch(""); }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition"
+                  type="button"
+                  className={`absolute right-0.5 top-1/2 -translate-y-1/2 size-11 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition ${focusRing}`}
                   aria-label="Limpiar búsqueda"
                 >
                   <X className="w-4 h-4" />
@@ -331,42 +363,31 @@ const Catalogo = () => {
 
           {/* Active filter chips */}
           {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-2 mb-2 max-w-full">
-              {debouncedSearch && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
-                  Búsqueda: "{debouncedSearch}"
-                  <button onClick={() => { setSearch(""); setDebouncedSearch(""); }} className="ml-0.5 hover:text-primary/70" aria-label="Quitar búsqueda"><X className="w-3 h-3" /></button>
-                </span>
-              )}
-              {activeRubroChips.map(chip => (
-                <span key={`r-${chip.id}`} className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
-                  Categoría: {chip.name}
-                  <button onClick={() => handleToggleRubro(chip.id)} className="ml-0.5 hover:text-primary/70" aria-label="Quitar categoría"><X className="w-3 h-3" /></button>
-                </span>
+            <div role="group" aria-label="Filtros activos" className="flex flex-nowrap md:flex-wrap items-center gap-2 mb-2 py-1 max-w-full overflow-x-auto md:overflow-visible">
+              {[
+                debouncedSearch ? { key: "q", label: `Búsqueda: "${debouncedSearch}"`, onRemove: () => { setSearch(""); setDebouncedSearch(""); } } : null,
+                ...activeRubroChips.map(chip => ({ key: `r-${chip.id}`, label: `Categoría: ${chip.name}`, onRemove: () => handleToggleRubro(chip.id) })),
+                ...activeViscosidadChips.map(chip => ({ key: `v-${chip.id}`, label: `Viscosidad: ${chip.name}`, onRemove: () => handleToggleViscosidad(chip.id) })),
+                ...activeMarcaChips.map(chip => ({ key: `m-${chip.id}`, label: `Marca: ${chip.name}`, onRemove: () => handleToggleMarca(chip.id) })),
+                stockFilter !== "stock" ? { key: "s", label: stockFilter === "todos" ? "Incluye sin stock" : "Solo sin stock", onRemove: () => handleStockChange("stock") } : null,
+              ].filter(Boolean).map((chip) => (
+                <button
+                  key={chip!.key}
+                  type="button"
+                  onClick={chip!.onRemove}
+                  aria-label={`Quitar filtro: ${chip!.label}`}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 min-h-11 rounded-full text-xs font-medium bg-primary/15 text-primary-text hover:bg-primary/25 transition-colors ${focusRing}`}
+                >
+                  {chip!.label}
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
               ))}
-              {activeViscosidadChips.map(chip => (
-                <span key={`v-${chip.id}`} className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
-                  Viscosidad: {chip.name}
-                  <button onClick={() => handleToggleViscosidad(chip.id)} className="ml-0.5 hover:text-primary/70" aria-label="Quitar viscosidad"><X className="w-3 h-3" /></button>
-                </span>
-              ))}
-              {activeMarcaChips.map(chip => (
-                <span key={`m-${chip.id}`} className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
-                  Marca: {chip.name}
-                  <button onClick={() => handleToggleMarca(chip.id)} className="ml-0.5 hover:text-primary/70" aria-label="Quitar marca"><X className="w-3 h-3" /></button>
-                </span>
-              ))}
-              {stockFilter !== "stock" && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-primary/15 text-primary">
-                  {stockFilter === "todos" ? "Incluye sin stock" : "Solo sin stock"}
-                  <button onClick={() => handleStockChange("stock")} className="ml-0.5 hover:text-primary/70" aria-label="Volver a mostrar solo productos con stock"><X className="w-3 h-3" /></button>
-                </span>
-              )}
               <button
+                type="button"
                 onClick={() => { setSearch(""); setDebouncedSearch(""); handleClearAll(); }}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 min-h-11 rounded-full text-xs font-medium bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors ${focusRing}`}
               >
-                <X className="w-3 h-3" />
+                <X className="w-3 h-3" aria-hidden="true" />
                 Limpiar todo
               </button>
             </div>
@@ -380,62 +401,103 @@ const Catalogo = () => {
           {viscosidadesError && <div className="mb-2 text-sm text-destructive">{viscosidadesError}</div>}
         </div>
 
-        {/* Results count */}
-        {!articulosLoading && (
-          <p className="text-sm text-muted-foreground mb-4 px-4">
-            {displayedArticulos.length > 0
-              ? `Mostrando ${Math.min(paginatedArticulos.length, displayedArticulos.length)} de ${displayedArticulos.length} productos`
-              : "0 productos encontrados"}
-          </p>
+        {/* Chips de viscosidad: fila deslizable, misma fuente que el filtro lateral */}
+        {!sinDatosPorError && viscosidadesDisponibles.length > 0 && (
+          <div role="group" aria-label="Filtrar por viscosidad" className="flex items-center gap-2 overflow-x-auto px-4 py-1 mb-2 snap-x">
+            <span className="shrink-0 text-xs font-semibold text-muted-foreground">Viscosidad</span>
+            {viscosidadesDisponibles.map((v) => {
+              const activa = activeViscosidadIds.includes(v.id_viscosidad);
+              return (
+                <button
+                  key={v.id_viscosidad}
+                  type="button"
+                  aria-pressed={activa}
+                  onClick={() => handleToggleViscosidad(v.id_viscosidad)}
+                  className={`shrink-0 snap-start whitespace-nowrap px-4 min-h-11 rounded-full text-sm font-medium border transition-colors ${focusRing} ${
+                    activa
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-foreground border-border hover:border-primary/40"
+                  }`}
+                >
+                  {v.descripcion}
+                </button>
+              );
+            })}
+          </div>
         )}
 
+        {/* Results count */}
+        <p className="text-sm text-muted-foreground mb-2 px-4 min-h-5" aria-live="polite" role="status">
+          {!articulosLoading && !sinDatosPorError
+            ? displayedArticulos.length > 0
+              ? `Mostrando ${Math.min(paginatedArticulos.length, displayedArticulos.length)} de ${displayedArticulos.length} productos`
+              : "0 productos encontrados"
+            : ""}
+        </p>
+
         {/* Product Grid */}
-        <div id="product-grid" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 px-4 py-8">
-          <AnimatePresence mode="popLayout">
-            {articulosLoading ? (
-              Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="bg-card/60 backdrop-blur-sm border border-border rounded-xl p-4">
-                  <Skeleton className="w-full aspect-square rounded-md mb-3" />
-                  <Skeleton className="h-4 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-1/2 mb-3" />
-                  <div className="flex justify-between items-end">
-                    <div><Skeleton className="h-5 w-24 mb-1" /><Skeleton className="h-3 w-16" /></div>
-                    <Skeleton className="h-8 w-8 rounded-lg" />
-                  </div>
-                </div>
-              ))
-            ) : paginatedArticulos.length > 0 ? (
-              paginatedArticulos.map((art) => (
-                <motion.div
-                  key={art.id_articulo}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-xl"
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Ver detalles de ${art.descripcion_articulo}`}
-                  onClick={() => setSelectedArticulo(art)}
-                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedArticulo(art); } }}
-                >
-                  <ArticleCard articulo={art} searchQuery={debouncedSearch} rankBadge={rankBadgeMap.get(art.id_articulo)} />
-                </motion.div>
-              ))
-            ) : (
-              <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
-                <PackageSearch className="w-16 h-16 text-muted-foreground/50 mb-4" />
-                <h3 className="text-lg font-semibold text-foreground mb-1">No se encontraron productos</h3>
-                <p className="text-sm text-muted-foreground mb-3">Los filtros activos no devolvieron resultados</p>
-                <button
-                  onClick={() => { setSearch(""); setDebouncedSearch(""); handleClearAll(); }}
-                  className="px-4 py-2 rounded-full text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
-                >
-                  Limpiar filtros
-                </button>
+        <div id="product-grid" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6 px-4 py-4">
+          {articulosLoading ? (
+            Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="bg-card md:bg-card/60 border border-border rounded-xl p-3 sm:p-4">
+                <Skeleton className="w-full aspect-square rounded-md mb-3" />
+                <Skeleton className="h-4 w-3/4 mb-2" />
+                <Skeleton className="h-4 w-1/2 mb-3" />
+                <Skeleton className="h-5 w-24 mb-1" />
+                <Skeleton className="h-3 w-16 mb-3" />
+                <Skeleton className="h-11 w-full rounded-lg" />
               </div>
-            )}
-          </AnimatePresence>
+            ))
+          ) : sinDatosPorError ? (
+            <div role="alert" className="col-span-full flex flex-col items-center justify-center py-16 text-center">
+              <CloudOff className="w-16 h-16 text-muted-foreground/50 mb-4" aria-hidden="true" />
+              <h3 className="text-lg font-semibold text-foreground mb-1">No pudimos cargar los productos</h3>
+              <p className="text-sm text-muted-foreground mb-4">Puede ser un problema de conexión. Probá de nuevo o consultanos por WhatsApp.</p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => refetchArticulos()}
+                  disabled={articulosFetching}
+                  className={`inline-flex items-center gap-2 px-5 min-h-11 rounded-full text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60 ${focusRing}`}
+                >
+                  <RefreshCw className={`w-4 h-4 ${articulosFetching ? "animate-spin" : ""}`} aria-hidden="true" />
+                  {articulosFetching ? "Reintentando..." : "Reintentar"}
+                </button>
+                <a
+                  href={whatsappConsultaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-2 px-5 min-h-11 rounded-full text-sm font-medium bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp/90 transition-colors ${focusRing}`}
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  Consultá por WhatsApp
+                </a>
+              </div>
+            </div>
+          ) : paginatedArticulos.length > 0 ? (
+            paginatedArticulos.map((art) => (
+              <ArticleCard
+                key={art.id_articulo}
+                articulo={art}
+                searchQuery={debouncedSearch}
+                rankBadge={rankBadgeMap.get(art.id_articulo)}
+                onOpen={setSelectedArticulo}
+              />
+            ))
+          ) : (
+            <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
+              <PackageSearch className="w-16 h-16 text-muted-foreground/50 mb-4" aria-hidden="true" />
+              <h3 className="text-lg font-semibold text-foreground mb-1">No se encontraron productos</h3>
+              <p className="text-sm text-muted-foreground mb-3">Los filtros activos no devolvieron resultados</p>
+              <button
+                type="button"
+                onClick={() => { setSearch(""); setDebouncedSearch(""); handleClearAll(); }}
+                className={`px-5 min-h-11 rounded-full text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors ${focusRing}`}
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Load more */}
@@ -448,7 +510,7 @@ const Catalogo = () => {
                 setPage((p) => p + 1);
                 requestAnimationFrame(() => { window.scrollTo({ top: scrollY, behavior: "instant" }); });
               }}
-              className="px-6 py-3 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 text-sm font-medium transition-all"
+              className={`px-6 min-h-11 rounded-xl bg-secondary text-secondary-foreground hover:bg-secondary/80 text-sm font-medium transition-colors ${focusRing}`}
             >
               Cargar más productos ({displayedArticulos.length - paginatedArticulos.length} restantes)
             </button>
@@ -457,19 +519,18 @@ const Catalogo = () => {
       </main>
       </div>
 
-      {/* Scroll to top */}
+      {/* Scroll to top (queda encima del botón flotante del asistente, abajo a la derecha) */}
       <AnimatePresence>
         {showScrollTop && (
           <motion.button
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             type="button"
             aria-label="Volver arriba"
-            className={`fixed right-5 ${ASISTENTE_HABILITADO ? "bottom-24" : "bottom-6"} z-50 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-primary to-secondary text-white shadow-2xl shadow-primary/30 ring-1 ring-primary/20 focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            className={`fixed right-5 ${ASISTENTE_HABILITADO ? "bottom-24" : "bottom-6"} z-50 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-2xl ring-1 ring-primary/20 ${focusRing}`}
           >
             <ArrowUp className="h-5 w-5" />
           </motion.button>

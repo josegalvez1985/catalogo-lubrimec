@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import ProductPlaceholder from "@/components/ProductPlaceholder";
 import PedidoMayoristaModal from "@/components/PedidoMayoristaModal";
 import { useArticulos, type Articulo } from "@/hooks/useArticulos";
@@ -77,8 +78,8 @@ function Stepper({
 
   const btn =
     size === "sm"
-      ? "w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition disabled:opacity-40"
-      : "w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition disabled:opacity-40";
+      ? "size-11 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      : "size-11 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
   const icon = size === "sm" ? "w-3.5 h-3.5" : "w-4 h-4";
 
   return (
@@ -110,7 +111,7 @@ function Stepper({
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         }}
         aria-label="Cantidad"
-        className={`${size === "sm" ? "w-10 h-7 text-xs" : "w-12 h-9 text-sm"} text-center font-semibold tabular-nums bg-transparent text-foreground outline-none focus:bg-primary/5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+        className={`${size === "sm" ? "w-10 h-11 text-sm" : "w-12 h-11 text-sm"} text-center font-semibold tabular-nums bg-transparent text-foreground outline-none focus:bg-primary/5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
       />
       <button
         type="button"
@@ -181,13 +182,13 @@ function FilaArticulo({
             <span className="text-xs text-muted-foreground truncate">{articulo.descripcion_marca}</span>
           )}
           {stock > 0 ? (
-            <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">{stock} en stock</span>
+            <span className="text-xs font-medium text-success">{stock} en stock</span>
           ) : (
-            <span className="text-[11px] font-medium text-muted-foreground">Sin stock — a pedido</span>
+            <span className="text-xs font-medium text-muted-foreground">Sin stock — a pedido</span>
           )}
         </div>
         {superaStock && (
-          <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-0.5">
+          <p className="text-xs font-medium text-warning mt-0.5">
             Pedís más que el stock actual ({stock}) — lo confirmamos por WhatsApp
           </p>
         )}
@@ -198,11 +199,11 @@ function FilaArticulo({
         {articulo.precio != null ? (
           <>
             {articulo.precioLista != null && articulo.precioLista > articulo.precio && (
-              <p className="text-[11px] text-muted-foreground line-through tabular-nums">
+              <p className="text-xs text-muted-foreground line-through tabular-nums">
                 Gs. {fmt(articulo.precioLista)}
               </p>
             )}
-            <p className="text-sm font-bold text-primary tabular-nums">Gs. {fmt(articulo.precio)}</p>
+            <p className="text-sm font-bold text-primary-text tabular-nums">Gs. {fmt(articulo.precio)}</p>
           </>
         ) : (
           <p className="text-xs text-muted-foreground italic">A consultar</p>
@@ -215,7 +216,7 @@ function FilaArticulo({
           <>
             <Stepper cantidad={cantidad} onChange={onCantidad} />
             {articulo.precio != null && (
-              <span className="text-[11px] font-semibold text-foreground tabular-nums">Gs. {fmt(subtotal)}</span>
+              <span className="text-xs font-semibold text-foreground tabular-nums">Gs. {fmt(subtotal)}</span>
             )}
           </>
         ) : (
@@ -228,7 +229,7 @@ function FilaArticulo({
               <span className="hidden sm:inline">Agregar</span>
             </span>
             {articulo.precio != null && (
-              <span className="sm:hidden text-[11px] font-bold text-primary tabular-nums">
+              <span className="sm:hidden text-sm font-bold text-primary-text tabular-nums">
                 Gs. {fmt(articulo.precio)}
               </span>
             )}
@@ -319,7 +320,7 @@ function PanelPedido({ onVerPedido }: { onVerPedido: () => void }) {
                     </span>
                     <button
                       onClick={() => removeItem(item.id_articulo)}
-                      className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
+                      className="size-11 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       aria-label={`Quitar ${item.descripcion_articulo} del pedido`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -336,6 +337,7 @@ function PanelPedido({ onVerPedido }: { onVerPedido: () => void }) {
       <div className="shrink-0 border-t border-border p-3 space-y-3 bg-card">
         <input
           type="text"
+          aria-label="Nombre o comercio (opcional)"
           value={cliente}
           onChange={(e) => setCliente(e.target.value)}
           placeholder="Nombre o comercio (opcional)"
@@ -347,15 +349,15 @@ function PanelPedido({ onVerPedido }: { onVerPedido: () => void }) {
             <span>Precio de lista</span>
             <span className="tabular-nums line-through">Gs. {fmt(totalLista)}</span>
           </div>
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center justify-between text-xs font-semibold text-success">
             <span>Ahorro {DESCUENTO_MAYORISTA}%</span>
             <span className="tabular-nums">− Gs. {fmt(totalLista - totalPrecio)}</span>
           </div>
           <div className="flex items-center justify-between pt-1.5 border-t border-border">
             <span className="text-sm font-semibold text-foreground">Total</span>
-            <span className="text-xl font-bold text-primary tabular-nums">Gs. {fmt(totalPrecio)}</span>
+            <span className="text-xl font-bold text-primary-text tabular-nums">Gs. {fmt(totalPrecio)}</span>
           </div>
-          <p className="text-[11px] text-muted-foreground text-right tabular-nums">
+          <p className="text-xs text-muted-foreground text-right tabular-nums">
             {totalLineas} producto{totalLineas !== 1 ? "s" : ""} · {totalUnidades} unidad
             {totalUnidades !== 1 ? "es" : ""}
           </p>
@@ -370,7 +372,7 @@ function PanelPedido({ onVerPedido }: { onVerPedido: () => void }) {
         </button>
         <button
           onClick={handleVaciar}
-          className="w-full inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition"
+          className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Vaciar pedido
@@ -385,7 +387,7 @@ function PanelPedido({ onVerPedido }: { onVerPedido: () => void }) {
 /* ---------------------------------------------------------------- */
 
 export default function Mayorista() {
-  const { articulos, loading, error } = useArticulos();
+  const { articulos, loading, error, refetch, fetching } = useArticulos();
   const { rubros } = useRubros();
   const { marcas } = useMarcas();
   const { items, addItem, setCantidad, getCantidad, totalLineas, totalPrecio } = useListaMayorista();
@@ -483,7 +485,7 @@ export default function Mayorista() {
             para enviárnoslo.
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-promo/10 text-promo">
               <Percent className="w-4 h-4" />
               {DESCUENTO_MAYORISTA}% de descuento en todos los productos
             </span>
@@ -506,7 +508,11 @@ export default function Mayorista() {
             <div className="flex gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                <label htmlFor="mayorista-buscar" className="sr-only">
+                  Buscar producto, marca o rubro
+                </label>
                 <input
+                  id="mayorista-buscar"
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -548,7 +554,7 @@ export default function Mayorista() {
                   setRubroId(null);
                   setPage(1);
                 }}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                className={`shrink-0 px-4 min-h-11 rounded-full text-xs font-semibold border transition ${
                   rubroId == null
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary/50"
@@ -563,7 +569,7 @@ export default function Mayorista() {
                     setRubroId(rubroId === r.id_rubro ? null : r.id_rubro);
                     setPage(1);
                   }}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap ${
+                  className={`shrink-0 px-4 min-h-11 rounded-full text-xs font-semibold border transition whitespace-nowrap ${
                     rubroId === r.id_rubro
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary/50"
@@ -575,7 +581,7 @@ export default function Mayorista() {
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 min-h-11 text-xs text-muted-foreground cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={soloStock}
@@ -591,7 +597,7 @@ export default function Mayorista() {
                 {hayFiltros && (
                   <button
                     onClick={limpiarFiltros}
-                    className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 transition"
+                    className="min-h-11 px-1 text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 transition"
                   >
                     Limpiar filtros
                   </button>
@@ -606,8 +612,19 @@ export default function Mayorista() {
           {/* Lista */}
           <div className="mt-4 space-y-2">
             {error && (
-              <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-                {error}
+              <div
+                role="alert"
+                className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive flex flex-wrap items-center justify-between gap-3"
+              >
+                <span>No pudimos cargar los productos. Revisá tu conexión e intentá de nuevo.</span>
+                <button
+                  type="button"
+                  onClick={() => refetch?.()}
+                  disabled={fetching}
+                  className="inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-destructive text-destructive-foreground font-semibold hover:bg-destructive/90 disabled:opacity-60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  {fetching ? "Reintentando…" : "Reintentar"}
+                </button>
               </div>
             )}
 
@@ -666,10 +683,10 @@ export default function Mayorista() {
           className="hidden lg:flex lg:flex-col sticky top-20 max-h-[calc(100vh-6rem)] rounded-2xl border border-border bg-card overflow-hidden"
         >
           <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-b border-border">
-            <ClipboardList className="w-4 h-4 text-primary" />
+            <ClipboardList className="w-4 h-4 text-primary-text" />
             <h2 className="text-sm font-bold text-foreground">Mi pedido</h2>
             {totalLineas > 0 && (
-              <span className="ml-auto text-xs font-semibold text-primary tabular-nums">
+              <span className="ml-auto text-xs font-semibold text-primary-text tabular-nums">
                 {totalLineas} ítem{totalLineas !== 1 ? "s" : ""}
               </span>
             )}
@@ -704,47 +721,24 @@ export default function Mayorista() {
       </AnimatePresence>
 
       {/* --- Hoja inferior (móvil) --- */}
-      <AnimatePresence>
-        {sheetOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSheetOpen(false)}
-              className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Mi pedido"
-              className="lg:hidden fixed bottom-0 left-0 right-0 z-50 max-h-[85vh] flex flex-col rounded-t-2xl border-t border-border bg-card overflow-hidden"
-            >
-              <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-b border-border">
-                <ClipboardList className="w-4 h-4 text-primary" />
-                <h2 className="text-sm font-bold text-foreground">Mi pedido</h2>
-                <button
-                  onClick={() => setSheetOpen(false)}
-                  aria-label="Cerrar"
-                  className="ml-auto w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <PanelPedido
-                onVerPedido={() => {
-                  setSheetOpen(false);
-                  setModalOpen(true);
-                }}
-              />
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="lg:hidden max-h-[85vh] flex flex-col gap-0 p-0 rounded-t-2xl border-t border-border bg-card overflow-hidden [&>button]:size-11 [&>button]:flex [&>button]:items-center [&>button]:justify-center [&>button]:right-2 [&>button]:top-1 [&>button]:opacity-100"
+        >
+          <div className="shrink-0 flex items-center gap-2 pl-4 pr-14 py-3 min-h-12 border-b border-border">
+            <ClipboardList className="w-4 h-4 text-primary-text" />
+            <SheetTitle className="text-sm font-bold">Mi pedido</SheetTitle>
+            <SheetDescription className="sr-only">Productos de tu pedido mayorista, cantidades y total</SheetDescription>
+          </div>
+          <PanelPedido
+            onVerPedido={() => {
+              setSheetOpen(false);
+              setModalOpen(true);
+            }}
+          />
+        </SheetContent>
+      </Sheet>
 
       <PedidoMayoristaModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </div>

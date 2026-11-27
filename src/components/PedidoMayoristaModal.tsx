@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, Copy, Check, Loader2, MessageCircle, Image as ImageIcon, ImageOff } from "lucide-react";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import ProductPlaceholder from "@/components/ProductPlaceholder";
 import lubrimecLogo from "@/assets/lubrimec-logo.png";
 import { API_BASE, WHATSAPP_NUMBER, DESCUENTO_MAYORISTA } from "@/lib/config";
 import { capturarNodoPng, descargarBlob } from "@/lib/pngExport";
 import { useListaMayorista } from "@/hooks/useListaMayorista";
+import { TELEFONO } from "@/data/negocio";
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PY").format(n);
 
@@ -126,36 +127,25 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
   }, [items, cliente, numero, totalLineas, totalUnidades, totalPrecio]);
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto p-0 sm:p-6">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={onClose}
-          />
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.98 }}
-            transition={{ type: "spring", damping: 26, stiffness: 300 }}
-            className="relative z-10 w-full max-w-4xl my-0 sm:my-4 bg-card border border-border sm:rounded-2xl shadow-2xl overflow-hidden"
-          >
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="z-[70] flex flex-col w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[92vh] gap-0 p-0 overflow-hidden rounded-none sm:rounded-2xl border-border bg-card [&>button]:hidden"
+      >
             {/* Barra superior */}
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-card/95 backdrop-blur px-4 py-3 sm:px-6">
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-6">
               <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-bold text-foreground truncate">Tu pedido mayorista</h2>
-                <p className="text-xs text-muted-foreground">
+                <DialogTitle className="text-base sm:text-lg font-bold text-foreground truncate leading-tight">
+                  Tu pedido mayorista
+                </DialogTitle>
+                <DialogDescription className="text-xs">
                   {totalLineas} producto{totalLineas !== 1 ? "s" : ""} · {totalUnidades} unidad
                   {totalUnidades !== 1 ? "es" : ""}
-                </p>
+                </DialogDescription>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setConFotos((v) => !v)}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 min-h-11 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   title={conFotos ? "Sacar las fotos hace la imagen más liviana" : "Mostrar las fotos de los productos"}
                 >
                   {conFotos ? <ImageIcon className="w-4 h-4" /> : <ImageOff className="w-4 h-4" />}
@@ -164,7 +154,7 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                 <button
                   onClick={onClose}
                   aria-label="Cerrar"
-                  className="w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition"
+                  className="size-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -172,7 +162,7 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
             </div>
 
             {/* Vista previa del documento */}
-            <div className="max-h-[65vh] overflow-y-auto overflow-x-auto bg-secondary/20 p-3 sm:p-6">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto bg-secondary/20 p-3 sm:p-6">
               <div
                 ref={captureRef}
                 className={`mx-auto bg-card text-foreground rounded-xl border border-border ${c("p-5 sm:p-8", "p-8")}`}
@@ -193,19 +183,19 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                       >
                         LUBRIMEC
                       </p>
-                      <p className={`text-muted-foreground mt-1 ${c("text-[10px] sm:text-xs", "text-xs")}`}>
+                      <p className={`text-muted-foreground mt-1 ${"text-xs"}`}>
                         Lubricantes y filtros · San Lorenzo, Paraguay
                       </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className={`font-bold text-primary uppercase tracking-wide ${c("text-xs sm:text-sm", "text-sm")}`}>
+                    <p className={`font-bold text-primary-text uppercase tracking-wide ${c("text-xs sm:text-sm", "text-sm")}`}>
                       Pedido mayorista
                     </p>
-                    <p className={`text-muted-foreground mt-0.5 tabular-nums ${c("text-[10px] sm:text-xs", "text-xs")}`}>
+                    <p className={`text-muted-foreground mt-0.5 tabular-nums ${"text-xs"}`}>
                       {numero}
                     </p>
-                    <p className={`text-muted-foreground tabular-nums ${c("text-[10px] sm:text-xs", "text-xs")}`}>{fecha}</p>
+                    <p className={`text-muted-foreground tabular-nums ${"text-xs"}`}>{fecha}</p>
                   </div>
                 </div>
 
@@ -221,28 +211,28 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                   <thead>
                     <tr className="bg-secondary/60">
                       <th
-                        className={`text-left font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 rounded-l-md w-8 ${c("text-[10px] sm:text-xs", "text-xs")}`}
+                        className={`text-left font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 rounded-l-md w-8 ${"text-xs"}`}
                       >
                         #
                       </th>
                       {conFotos && <th className="px-2 py-2 w-14" />}
                       <th
-                        className={`text-left font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 ${c("text-[10px] sm:text-xs", "text-xs")}`}
+                        className={`text-left font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 ${"text-xs"}`}
                       >
                         Producto
                       </th>
                       <th
-                        className={`text-center font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 w-16 ${c("text-[10px] sm:text-xs", "text-xs")}`}
+                        className={`text-center font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 w-16 ${"text-xs"}`}
                       >
                         Cant.
                       </th>
                       <th
-                        className={`text-right font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 w-28 ${c("text-[10px] sm:text-xs", "text-xs")}`}
+                        className={`text-right font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 w-28 ${"text-xs"}`}
                       >
                         P. Unit.
                       </th>
                       <th
-                        className={`text-right font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 rounded-r-md w-32 ${c("text-[10px] sm:text-xs", "text-xs")}`}
+                        className={`text-right font-bold uppercase tracking-wide text-muted-foreground px-2 py-2 rounded-r-md w-32 ${"text-xs"}`}
                       >
                         Subtotal
                       </th>
@@ -254,7 +244,7 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                       return (
                         <tr key={item.id_articulo} className={i % 2 === 1 ? "bg-secondary/20" : ""}>
                           <td
-                            className={`px-2 py-2 text-muted-foreground tabular-nums align-middle ${c("text-[10px] sm:text-xs", "text-xs")}`}
+                            className={`px-2 py-2 text-muted-foreground tabular-nums align-middle ${"text-xs"}`}
                           >
                             {i + 1}
                           </td>
@@ -278,7 +268,7 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                               {item.descripcion_articulo}
                             </p>
                             {item.descripcion_marca && (
-                              <p className={`text-muted-foreground ${c("text-[10px] sm:text-xs", "text-xs")}`}>
+                              <p className={`text-muted-foreground ${"text-xs"}`}>
                                 {item.descripcion_marca}
                               </p>
                             )}
@@ -308,24 +298,24 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                 <div className="mt-4 flex justify-end">
                   <div className={`space-y-1.5 ${c("w-full sm:w-80", "w-80")}`}>
                     <div
-                      className={`flex items-center justify-between text-muted-foreground ${c("text-[11px] sm:text-xs", "text-xs")}`}
+                      className={`flex items-center justify-between text-muted-foreground ${"text-xs"}`}
                     >
                       <span>Precio de lista</span>
                       <span className="tabular-nums line-through">Gs. {fmt(totalLista)}</span>
                     </div>
                     <div
-                      className={`flex items-center justify-between font-semibold text-emerald-600 dark:text-emerald-400 ${c("text-[11px] sm:text-xs", "text-xs")}`}
+                      className={`flex items-center justify-between font-semibold text-success ${"text-xs"}`}
                     >
                       <span>Descuento mayorista {DESCUENTO_MAYORISTA}%</span>
                       <span className="tabular-nums">− Gs. {fmt(ahorro)}</span>
                     </div>
                     <div className="flex items-center justify-between pt-2 mt-1 border-t-2 border-primary">
                       <span className={`font-bold text-foreground ${c("text-sm sm:text-base", "text-base")}`}>TOTAL</span>
-                      <span className={`font-bold text-primary tabular-nums ${c("text-lg sm:text-2xl", "text-2xl")}`}>
+                      <span className={`font-bold text-primary-text tabular-nums ${c("text-lg sm:text-2xl", "text-2xl")}`}>
                         Gs. {fmt(totalPrecio)}
                       </span>
                     </div>
-                    <p className={`text-right text-muted-foreground tabular-nums ${c("text-[10px] sm:text-xs", "text-xs")}`}>
+                    <p className={`text-right text-muted-foreground tabular-nums ${"text-xs"}`}>
                       {totalLineas} producto{totalLineas !== 1 ? "s" : ""} · {totalUnidades} unidad
                       {totalUnidades !== 1 ? "es" : ""}
                     </p>
@@ -334,28 +324,28 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
 
                 {/* Nota legal */}
                 <div className="border-t border-border mt-5 pt-3 text-center space-y-0.5">
-                  <p className={`font-medium text-foreground ${c("text-[10px] sm:text-[11px]", "text-[11px]")}`}>
+                  <p className={`font-medium text-foreground ${"text-xs"}`}>
                     Pedido válido por 5 días a partir de la fecha de emisión.
                   </p>
-                  <p className={`text-muted-foreground ${c("text-[10px] sm:text-[11px]", "text-[11px]")}`}>
+                  <p className={`text-muted-foreground ${"text-xs"}`}>
                     Precios mayoristas sujetos a confirmación y a disponibilidad de stock.
                   </p>
-                  <p className={`text-muted-foreground ${c("text-[10px] sm:text-[11px]", "text-[11px]")}`}>
+                  <p className={`text-muted-foreground ${"text-xs"}`}>
                     Los precios y promociones no aplican los días domingos ni feriados.
                   </p>
-                  <p className={`font-bold text-primary pt-1 ${c("text-xs sm:text-sm", "text-sm")}`}>
-                    www.lubrimec.shop · +595 974 759 037
+                  <p className={`font-bold text-primary-text pt-1 ${c("text-xs sm:text-sm", "text-sm")}`}>
+                    www.lubrimec.shop · {TELEFONO}
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Acciones */}
-            <div className="sticky bottom-0 flex gap-2 sm:gap-3 border-t border-border bg-card/95 backdrop-blur px-3 py-3 sm:px-6 sm:py-4">
+            <div className="shrink-0 flex gap-2 sm:gap-3 border-t border-border bg-card px-3 py-3 sm:px-6 sm:py-4">
               <button
                 onClick={handleDownload}
                 disabled={downloading || copying}
-                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm sm:text-base hover:bg-primary/90 transition disabled:opacity-50"
+                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 min-h-11 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm sm:text-base hover:bg-primary/90 transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {downloading ? <Loader2 className="w-5 h-5 shrink-0 animate-spin" /> : <Download className="w-5 h-5 shrink-0" />}
                 <span className="truncate">Descargar</span>
@@ -363,12 +353,12 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
               <button
                 onClick={handleCopy}
                 disabled={downloading || copying}
-                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-xl border-2 border-border text-foreground font-semibold text-sm sm:text-base hover:bg-secondary transition disabled:opacity-50"
+                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 min-h-11 py-3 rounded-xl border-2 border-border text-foreground font-semibold text-sm sm:text-base hover:bg-secondary transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {copying ? (
                   <Loader2 className="w-5 h-5 shrink-0 animate-spin" />
                 ) : copied ? (
-                  <Check className="w-5 h-5 shrink-0 text-emerald-500" />
+                  <Check className="w-5 h-5 shrink-0 text-success" />
                 ) : (
                   <Copy className="w-5 h-5 shrink-0" />
                 )}
@@ -378,15 +368,13 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-xl bg-green-600 text-white font-semibold text-sm sm:text-base hover:bg-green-700 transition"
+                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 min-h-11 py-3 rounded-xl bg-whatsapp text-whatsapp-foreground font-semibold text-sm sm:text-base hover:bg-whatsapp/90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <MessageCircle className="w-5 h-5 shrink-0" />
                 <span className="truncate">Enviar</span>
               </a>
             </div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+      </DialogContent>
+    </Dialog>
   );
 }

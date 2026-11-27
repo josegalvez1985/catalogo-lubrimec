@@ -1,3 +1,4 @@
+import { TELEFONO } from "../data/negocio";
 import { loadCachedImage } from "./imageCache";
 import { computeRankBadges } from "./salesRanking";
 import type { RankBadge } from "./salesRanking";
@@ -72,7 +73,7 @@ const THEMES: Record<ThemeId, Theme> = {
     bg: '#fff8f0',
     accent: '#d97706',
     text: '#1a1a1a',
-    textMuted: '#6b7280',
+    textMuted: '#4b5563',
     divider: 'rgba(0,0,0,0.07)',
   },
   green: {
@@ -161,7 +162,7 @@ const QUOTE = {
   CARD_BORDER: '#e5e7eb',
   PAGE_BG: '#f9fafb',
   TEXT: '#111827',
-  TEXT_MUTED: '#6b7280',
+  TEXT_MUTED: '#4b5563',
   DIVIDER: '#e5e7eb',
   STRIKE: '#ef4444',
   DISCOUNT: '#ef4444',
@@ -523,10 +524,10 @@ function drawQuoteFooter(ctx: CanvasRenderingContext2D, totalH: number) {
   ctx.fillStyle = QUOTE.NOW;
   ctx.font = 'bold 26px Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Elegí el aceite que preferís y agendá tu cambio.', w / 2, fy);
+  ctx.fillText('Elegí el aceite que preferís y pedilo por WhatsApp.', w / 2, fy);
   ctx.fillStyle = QUOTE.TEXT_MUTED;
   ctx.font = '20px Arial, sans-serif';
-  ctx.fillText('Consultá disponibilidad o agendá tu cambio por WhatsApp  0974 759 037', w / 2, fy + 38);
+  ctx.fillText(`Consultá disponibilidad por WhatsApp  ${TELEFONO}`, w / 2, fy + 38);
 
   // Nota legal
   ctx.fillStyle = QUOTE.TEXT_MUTED;

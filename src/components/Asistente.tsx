@@ -22,6 +22,7 @@ import {
   type MensajeIA,
 } from "@/lib/asistente";
 import { cn } from "@/lib/utils";
+import { useCart } from "@/hooks/useCart";
 
 /**
  * El asistente: botón flotante y chat, en todas las páginas (lo monta
@@ -30,7 +31,7 @@ import { cn } from "@/lib/utils";
  *
  * | | Botón | Chat |
  * | --- | --- | --- |
- * | Celular (`< lg`) | abajo a la derecha (más arriba en /mayorista, por su barra) | hoja casi a pantalla completa |
+ * | Celular (`< lg`) | abajo a la derecha (más arriba en /mayorista y /carrito, por su barra) | hoja casi a pantalla completa |
  * | Escritorio (`≥ lg`) | abajo a la derecha | tarjeta flotante abajo a la derecha; sigue abierta al navegar |
  *
  * El botón se puede arrastrar cuando tapa algo: al soltarlo se pega al borde
@@ -39,11 +40,17 @@ import { cn } from "@/lib/utils";
 export function Asistente() {
   const { abierto, pendiente } = useAsistente();
   const escritorio = useEscritorio();
+  const tablet = useMediaQuery("(min-width: 768px)");
   const { pathname } = useLocation();
   const movible = useBotonMovible();
 
-  // En /mayorista del celular, la barra del pedido ocupa el fondo.
-  const minimo = pathname === "/mayorista" && !escritorio ? 96 : MARGEN;
+  // En /mayorista del celular, la barra del pedido ocupa el fondo; en /carrito,
+  // la barra de total (solo debajo de `md`, unos 72 px).
+  // La barra del carrito solo existe con productos.
+  const { items: itemsCarrito } = useCart();
+  const conBarraCarrito = pathname === "/carrito" && itemsCarrito.length > 0;
+  const sobreBarra = (pathname === "/mayorista" && !escritorio) || (conBarraCarrito && !tablet);
+  const minimo = sobreBarra ? 96 : MARGEN;
 
   return (
     <>
@@ -54,17 +61,22 @@ export function Asistente() {
           onClick={() => {
             if (!movible.fueArrastre()) abrirAsistente(true);
           }}
-          aria-label="Abrir el asistente"
+          aria-label="Consultá con el asistente"
           title="Asistente (arrastralo para moverlo)"
           style={movible.estilo(minimo)}
           className={cn(
-            "fixed z-40 grid size-14 touch-none select-none place-items-center rounded-full bg-gradient-to-br from-primary to-amber-600 text-primary-foreground shadow-2xl shadow-primary/30 ring-1 ring-primary/20",
+            "fixed z-40 inline-flex h-14 touch-none select-none items-center gap-2 rounded-full bg-primary pr-5 pl-4 text-primary-foreground shadow-2xl shadow-primary/30 ring-1 ring-primary/20",
+            RING,
             movible.arrastrando ? "scale-110 cursor-grabbing" : "transition-transform hover:scale-105 active:scale-95",
             // Sin posición guardada, el lugar de siempre.
-            !movible.movido && ["right-5 lg:bottom-6", pathname === "/mayorista" ? "bottom-24" : "bottom-6"],
+            !movible.movido && [
+              "right-5 lg:bottom-6",
+              pathname === "/mayorista" ? "bottom-24" : conBarraCarrito ? "bottom-24 md:bottom-6" : "bottom-6",
+            ],
           )}
         >
           <Sparkles className="size-6" />
+          <span className="text-sm font-bold">Consultá</span>
           {pendiente && (
             <span className="absolute top-0.5 right-0.5 flex size-3.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-foreground/70" />
@@ -98,25 +110,30 @@ export function Asistente() {
   );
 }
 
-/** `≥ lg`, el mismo corte que el menú del Navbar. */
-function useEscritorio() {
+function useMediaQuery(consulta: string) {
   return useSyncExternalStore(
     (f) => {
-      const mq = window.matchMedia("(min-width: 1024px)");
+      const mq = window.matchMedia(consulta);
       mq.addEventListener("change", f);
       return () => mq.removeEventListener("change", f);
     },
-    () => window.matchMedia("(min-width: 1024px)").matches,
+    () => window.matchMedia(consulta).matches,
     () => false,
   );
+}
+
+/** `≥ lg`, el mismo corte que el menú del Navbar. */
+function useEscritorio() {
+  return useMediaQuery("(min-width: 1024px)");
 }
 
 /* -------------------------------------------------------------------------- */
 /* El botón movible                                                            */
 /* -------------------------------------------------------------------------- */
 
+const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 const POSICION_KEY = "lubrimec_asistente_boton";
-/** `size-14` y `right-5`, en px. */
+/** Alto (`h-14`) y margen (`right-5`) del botón, en px; el ancho se mide. */
 const TAMANO = 56;
 const MARGEN = 20;
 /** Lo que ocupa el Navbar: el botón no sube más que eso. */
@@ -158,7 +175,7 @@ function useBotonMovible() {
   const arrastrado = useRef(false);
 
   const punto = (e: ReactPointerEvent<HTMLButtonElement>, t: Toque) => ({
-    x: limitar(e.clientX - t.dx, 0, window.innerWidth - TAMANO),
+    x: limitar(e.clientX - t.dx, 0, window.innerWidth - e.currentTarget.offsetWidth),
     y: limitar(e.clientY - t.dy, TOPE_ARRIBA, window.innerHeight - TAMANO),
   });
 
@@ -183,7 +200,7 @@ function useBotonMovible() {
       if (!t?.movio) return;
       const { x, y } = punto(e, t);
       const nueva: Posicion = {
-        lado: x + TAMANO / 2 < window.innerWidth / 2 ? "izq" : "der",
+        lado: x + e.currentTarget.offsetWidth / 2 < window.innerWidth / 2 ? "izq" : "der",
         abajo: Math.round(window.innerHeight - y - TAMANO),
       };
       arrastrado.current = true;
@@ -295,12 +312,12 @@ function PanelChat({ escritorio }: { escritorio: boolean }) {
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Cabecera */}
       <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-amber-600 text-primary-foreground">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
           <Sparkles className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] leading-tight font-bold">Asistente Lubrimec</h2>
-          <p className="truncate text-[11.5px] leading-tight text-muted-foreground">
+          <p className="truncate text-xs leading-tight text-muted-foreground">
             Productos, precios, stock y pedidos
           </p>
         </div>
@@ -311,7 +328,7 @@ function PanelChat({ escritorio }: { escritorio: boolean }) {
             disabled={pendiente}
             title="Nueva conversación"
             aria-label="Nueva conversación"
-            className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted active:scale-95 disabled:opacity-40"
+            className={cn("grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted active:scale-95 disabled:opacity-40", RING)}
           >
             <SquarePen className="size-[18px]" />
           </button>
@@ -321,7 +338,7 @@ function PanelChat({ escritorio }: { escritorio: boolean }) {
           onClick={() => abrirAsistente(false)}
           title="Cerrar"
           aria-label="Cerrar el asistente"
-          className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted active:scale-95"
+          className={cn("grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted active:scale-95", RING)}
         >
           <X className="size-5" />
         </button>
@@ -370,12 +387,12 @@ function PanelChat({ escritorio }: { escritorio: boolean }) {
             onClick={() => enviar()}
             disabled={!texto.trim() || pendiente}
             aria-label="Enviar"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:scale-95 disabled:bg-muted disabled:text-muted-foreground"
+            className={cn("grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:scale-95 disabled:bg-muted disabled:text-muted-foreground", RING)}
           >
             <ArrowUp className="size-[18px]" />
           </button>
         </div>
-        <p className="mt-1.5 px-1 text-center text-[10.5px] leading-tight text-muted-foreground">
+        <p className="mt-1.5 px-1 text-center text-xs leading-tight text-muted-foreground">
           Respuestas automáticas con los datos del catálogo: confirmá precio y stock por WhatsApp.
           {usadasHoy != null && limite != null && (
             <>
@@ -400,7 +417,7 @@ function Bienvenida({ pagina, onElegir }: { pagina: string | null; onElegir: (t:
 
   return (
     <div className="flex flex-col items-center pt-4 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-primary to-amber-600 text-primary-foreground shadow-lg">
+      <span className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
         <Sparkles className="size-7" />
       </span>
       <p className="mt-3 text-lg font-bold">¿En qué te ayudo?</p>
@@ -414,7 +431,7 @@ function Bienvenida({ pagina, onElegir }: { pagina: string | null; onElegir: (t:
             key={s}
             type="button"
             onClick={() => onElegir(s)}
-            className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5 text-left text-[13.5px] transition-colors hover:border-primary/40 hover:bg-primary/10 active:scale-[0.99]"
+            className={cn("min-h-11 rounded-xl border border-border/70 bg-card px-3.5 py-2.5 text-left text-[13.5px] transition-colors hover:border-primary/40 hover:bg-primary/10 active:scale-[0.99]", RING)}
           >
             {s}
           </button>
@@ -456,7 +473,7 @@ function Mensaje({
           <button
             type="button"
             onClick={onReintentar}
-            className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-xl bg-muted px-3.5 text-[13px] font-semibold active:scale-95"
+            className={cn("mt-2.5 inline-flex h-11 items-center gap-1.5 rounded-xl bg-muted px-3.5 text-[13px] font-semibold active:scale-95", RING)}
           >
             <RotateCcw className="size-3.5" />
             Reintentar
@@ -488,7 +505,7 @@ function BotonCopiar({ texto }: { texto: string }) {
           })
           .catch(() => toast.error("No se pudo copiar"));
       }}
-      className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11.5px] font-medium text-muted-foreground hover:bg-muted"
+      className={cn("inline-flex h-11 items-center gap-1 rounded-lg px-3 text-xs font-medium text-muted-foreground hover:bg-muted", RING)}
     >
       {copiado ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       {copiado ? "Copiado" : "Copiar"}

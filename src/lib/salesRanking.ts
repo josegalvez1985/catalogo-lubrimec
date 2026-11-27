@@ -12,8 +12,8 @@ export interface RankBadge {
 export function getRankingBadge(rank: number, total: number): RankBadge | null {
   if (total === 0) return null;
   const pct = rank / total;
-  if (pct <= 0.1) return { emoji: "🔥", label: "Top ventas", className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", canvasColor: "#b91c1c", canvasBg: "#fee2e2" };
-  if (pct <= 0.3) return { emoji: "⭐", label: "Muy vendido", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400", canvasColor: "#92400e", canvasBg: "#fef3c7" };
+  if (pct <= 0.1) return { emoji: "🔥", label: "Top ventas", className: "bg-promo/10 text-promo", canvasColor: "#b91c1c", canvasBg: "#fee2e2" };
+  if (pct <= 0.3) return { emoji: "⭐", label: "Muy vendido", className: "bg-warning/10 text-warning", canvasColor: "#92400e", canvasBg: "#fef3c7" };
   return null;
 }
 

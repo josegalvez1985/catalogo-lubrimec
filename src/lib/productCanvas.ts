@@ -1,4 +1,5 @@
 import { loadCachedImage } from "./imageCache";
+import { TELEFONO } from "../data/negocio";
 import type { RankBadge } from "./salesRanking";
 
 export interface CanvasProductData {
@@ -412,7 +413,8 @@ export async function buildProductCanvas(
   ctx.font = "bold 30px Arial, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("💬  Pedilo por WhatsApp  ·  0974 759 037", W / 2, y + WA_H / 2);
+  // Formato local ("0974 759 037") a partir del teléfono del negocio.
+  ctx.fillText(`💬  Pedilo por WhatsApp  ·  ${TELEFONO.replace("+595 ", "0")}`, W / 2, y + WA_H / 2);
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
   y += WA_H + GAP;

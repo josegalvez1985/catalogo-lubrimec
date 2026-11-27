@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShoppingCart, Trash2, Minus, Plus, MessageCircle, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useCart, type CartItem } from "@/hooks/useCart";
+import { useArticulos, conPrecioWeb } from "@/hooks/useArticulos";
 import ProductPlaceholder from "@/components/ProductPlaceholder";
 import { API_BASE, WHATSAPP_NUMBER } from "@/lib/config";
 
@@ -26,7 +27,35 @@ function CartItemImage({ item }: { item: CartItem }) {
 }
 
 const Carrito = () => {
-  const { items, totalItems, totalPrecio, setCantidad, removeItem, clear, restore } = useCart();
+  const { items, totalItems, totalPrecio, setCantidad, removeItem, clear, restore, updatePrecios } = useCart();
+  const { articulos, loading: articulosLoading } = useArticulos();
+
+  // Al abrir el carrito, se compara cada precio con el actual del catálogo (una sola vez)
+  const preciosRevisados = useRef(false);
+  useEffect(() => {
+    if (preciosRevisados.current || articulosLoading || articulos.length === 0 || items.length === 0) return;
+    preciosRevisados.current = true;
+    const actuales = new Map(articulos.map((a) => [a.id_articulo, conPrecioWeb(a)]));
+    const cambios: Array<{ id_articulo: number; precio: number | null; precioLista: number | null }> = [];
+    let preciosCambiados = 0;
+    for (const i of items) {
+      const a = actuales.get(i.id_articulo);
+      if (!a || a.precio == null) continue;
+      if (a.precio !== i.precio || (a.precioLista ?? null) !== (i.precioLista ?? null)) {
+        cambios.push({ id_articulo: i.id_articulo, precio: a.precio, precioLista: a.precioLista ?? null });
+        if (a.precio !== i.precio) preciosCambiados++;
+      }
+    }
+    if (cambios.length) updatePrecios(cambios);
+    if (preciosCambiados > 0) {
+      toast(`Actualizamos el precio de ${preciosCambiados} producto${preciosCambiados !== 1 ? "s" : ""}`, { duration: 5000 });
+    }
+  }, [articulos, articulosLoading, items, updatePrecios]);
+
+  const ahorroTotal = items.reduce(
+    (s, i) => s + (i.precio != null && i.precioLista != null && i.precioLista > i.precio ? (i.precioLista - i.precio) * i.cantidad : 0),
+    0
+  );
 
   const buildWhatsappUrl = () => {
     const lineas = items.map((i) => {
@@ -49,6 +78,29 @@ const Carrito = () => {
     });
   };
 
+  // Quitar un producto: sin confirmación previa, pero con "Deshacer"
+  const handleQuitar = (item: CartItem) => {
+    const posicion = items.findIndex((i) => i.id_articulo === item.id_articulo);
+    removeItem(item.id_articulo);
+    toast("Quitaste un producto", {
+      description: item.descripcion_articulo,
+      duration: 6000,
+      // Reinserta solo este producto sobre el carrito actual: una foto del carrito
+      // entero desharía también lo que se cambió después.
+      action: {
+        label: "Deshacer",
+        onClick: () =>
+          restore((prev) =>
+            prev.some((i) => i.id_articulo === item.id_articulo)
+              ? prev
+              : [...prev.slice(0, posicion), item, ...prev.slice(posicion)],
+          ),
+      },
+    });
+  };
+
+  const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
   return (
     <div className="min-h-screen">
       <div className="pt-24 pb-8 px-4 bg-gradient-to-b from-card/40 to-transparent border-b border-border">
@@ -70,7 +122,7 @@ const Carrito = () => {
             <p className="text-sm text-muted-foreground mb-4">Explorá el catálogo y agregá lo que necesites.</p>
             <Link
               to="/catalogo"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all"
+              className={`inline-flex items-center gap-2 px-5 min-h-11 rounded-full text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors ${focusRing}`}
             >
               <ArrowLeft className="w-4 h-4" />
               Ir al catálogo
@@ -105,7 +157,7 @@ const Carrito = () => {
                           <p className="text-xs text-muted-foreground mt-0.5 truncate">{item.descripcion_marca}</p>
                         )}
                         {item.precio != null ? (
-                          <p className="text-sm font-bold text-primary mt-1">Gs. {fmt(item.precio)}</p>
+                          <p className="text-sm font-bold text-primary-text mt-1">Gs. {fmt(item.precio)}</p>
                         ) : (
                           <p className="text-xs text-muted-foreground italic mt-1">Precio a consultar</p>
                         )}
@@ -113,34 +165,37 @@ const Carrito = () => {
                           <p className="text-xs text-muted-foreground mt-0.5">Máximo disponible: {item.stock}</p>
                         )}
 
-                        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1 border border-border rounded-lg">
+                        <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center border border-border rounded-lg">
                             <button
+                              type="button"
                               onClick={() => setCantidad(item.id_articulo, item.cantidad - 1)}
-                              className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/50 rounded-l-lg transition"
-                              aria-label="Quitar uno"
+                              className={`size-11 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/50 rounded-l-lg transition ${focusRing}`}
+                              aria-label={`Quitar uno de ${item.descripcion_articulo}`}
                             >
                               <Minus className="w-4 h-4" />
                             </button>
-                            <span className="w-8 text-center text-sm font-medium tabular-nums">{item.cantidad}</span>
+                            <span className="w-8 text-center text-sm font-medium tabular-nums" aria-live="polite">{item.cantidad}</span>
                             <button
+                              type="button"
                               onClick={() => setCantidad(item.id_articulo, item.cantidad + 1)}
                               disabled={alMaximo}
-                              className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/50 rounded-r-lg transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-                              aria-label="Agregar uno"
+                              className={`size-11 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary/50 rounded-r-lg transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent ${focusRing}`}
+                              aria-label={`Agregar uno de ${item.descripcion_articulo}`}
                             >
                               <Plus className="w-4 h-4" />
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-1 ml-auto">
                             {item.precio != null && (
                               <span className="text-sm font-semibold text-foreground tabular-nums">Gs. {fmt(sub)}</span>
                             )}
                             <button
-                              onClick={() => removeItem(item.id_articulo)}
-                              className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                              aria-label="Eliminar del carrito"
+                              type="button"
+                              onClick={() => handleQuitar(item)}
+                              className={`size-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition ${focusRing}`}
+                              aria-label={`Eliminar ${item.descripcion_articulo} del carrito`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -155,31 +210,57 @@ const Carrito = () => {
 
             {/* Resumen */}
             <div className="mt-6 bg-card border border-border rounded-xl p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between mb-2">
                 <span className="text-base font-semibold text-foreground">Total</span>
-                <span className="text-2xl font-bold text-primary tabular-nums">Gs. {fmt(totalPrecio)}</span>
+                <span className="text-2xl font-bold text-primary-text tabular-nums">Gs. {fmt(totalPrecio)}</span>
               </div>
+              {ahorroTotal > 0 && (
+                <p className="text-sm font-semibold text-success text-right mb-2 -mt-1">
+                  Ahorrás Gs. {fmt(ahorroTotal)} con el descuento web
+                </p>
+              )}
+              {/* En el celular el botón de pedido vive en la barra fija de abajo */}
               <a
                 href={buildWhatsappUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition-colors"
+                className={`hidden md:inline-flex w-full items-center justify-center gap-2 px-4 min-h-12 rounded-xl bg-whatsapp text-whatsapp-foreground text-sm font-semibold hover:bg-whatsapp/90 transition-colors ${focusRing}`}
               >
                 <MessageCircle className="w-5 h-5 shrink-0" />
                 Hacer pedido por WhatsApp
               </a>
-              <div className="flex items-center justify-between mt-3">
-                <Link to="/catalogo" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition">
+              <div className="flex items-center justify-between md:mt-3">
+                <Link to="/catalogo" className={`inline-flex items-center gap-1.5 min-h-11 text-sm text-muted-foreground hover:text-foreground transition rounded-md ${focusRing}`}>
                   <ArrowLeft className="w-4 h-4" />
                   Seguir comprando
                 </Link>
                 <button
+                  type="button"
                   onClick={handleVaciar}
-                  className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-destructive transition"
+                  className={`inline-flex items-center gap-1.5 min-h-11 text-sm text-muted-foreground hover:text-destructive transition rounded-md ${focusRing}`}
                 >
                   <Trash2 className="w-4 h-4" />
                   Vaciar carrito
                 </button>
+              </div>
+            </div>
+
+            {/* Barra fija (solo celular): total y pedido siempre a mano */}
+            <div className="fixed inset-x-0 bottom-0 z-30 md:hidden border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground leading-none">Total</p>
+                  <p className="text-lg font-bold text-primary-text tabular-nums leading-tight">Gs. {fmt(totalPrecio)}</p>
+                </div>
+                <a
+                  href={buildWhatsappUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`ml-auto inline-flex items-center justify-center gap-2 px-5 min-h-11 rounded-xl bg-whatsapp text-whatsapp-foreground text-sm font-semibold hover:bg-whatsapp/90 transition-colors ${focusRing}`}
+                >
+                  <MessageCircle className="w-5 h-5 shrink-0" />
+                  Hacer pedido
+                </a>
               </div>
             </div>
           </>

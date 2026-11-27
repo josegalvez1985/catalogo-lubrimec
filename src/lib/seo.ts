@@ -5,6 +5,7 @@
 //    lea el título correcto sin ejecutar JS.
 //  - <SeoMeta /> (App.tsx) las actualiza al navegar dentro de la SPA.
 // Por eso este archivo no puede importar nada de React ni alias "@/".
+import { TELEFONO } from "../data/negocio";
 
 export const SITE_URL = "https://www.lubrimec.shop";
 
@@ -20,7 +21,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/": {
     title: "Lubrimec | Lubricentro en San Lorenzo – Aceites y Filtros",
     description:
-      "Lubricentro en San Lorenzo, sobre Tte. Benítez. Venta de aceites, filtros, grasas y líquidos para tu vehículo. Mirá precios y stock en línea y pedí por WhatsApp.",
+      "Lubricentro en San Lorenzo, sobre Tte. Benítez. Venta de aceites, filtros, grasas y líquidos para tu vehículo. Mirá precios y stock y pedí por WhatsApp.",
   },
   "/catalogo": {
     title: "Catálogo de aceites, filtros y lubricantes | Lubrimec",
@@ -45,7 +46,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/contacto": {
     title: "Contacto y ubicación | Lubrimec San Lorenzo",
     description:
-      "Encontranos en Tte. Benítez, San Lorenzo. Escribinos por WhatsApp al +595 974 759 037, mirá los horarios de atención y cómo llegar.",
+      `Encontranos en Tte. Benítez, San Lorenzo. Escribinos por WhatsApp al ${TELEFONO}, mirá los horarios de atención y cómo llegar.`,
   },
   "/carrito": {
     title: "Mi pedido | Lubrimec",

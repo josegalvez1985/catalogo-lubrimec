@@ -1,5 +1,12 @@
 # Soluciones para Endpoint de Cotización
 
+> **Histórico.** Notas de cuando se armó el cotizador. Lo vigente (27/11/2026): en desarrollo,
+> el proxy de Vite (`/ords`, `.env.development`) evita CORS; en producción el sitio llama directo
+> a ORDS, que agrega `Access-Control-Allow-Origin` (los handlers no lo emiten: duplicado, el
+> navegador rechaza la respuesta). No hay backend Node. El Cotizador usa `API_BASE` de
+> `src/lib/config.ts` y carga sus listas con React Query. Ver el README ("Configuración de la
+> API" y "Cotizador") y `CLAUDE.md`.
+
 ## ❌ Problemas Encontrados
 
 ### 1. Error CORS

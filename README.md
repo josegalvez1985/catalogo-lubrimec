@@ -6,7 +6,7 @@ Sitio web e-commerce/catálogo de **LUBRIMEC**, lubricentro ubicado en San Loren
 
 ## Descripción
 
-Sitio web multi-página con landing, información institucional, catálogo de productos con búsqueda y filtros, carrito, armador de pedidos mayoristas, cotizador de aceite y filtros, formulario de contacto y un asistente con chat. Por el momento el negocio solo vende: no hay servicios de taller (cambio de aceite, mantenimiento) y el sitio no los menciona. Consume datos remotos desde una API de Oracle APEX (ORDS) y usa un fallback local de rubros, marcas y viscosidades cuando la API no está disponible. Los pedidos y consultas se envían por WhatsApp: no hay pago en línea ni usuarios.
+Sitio web multi-página con landing, información institucional, catálogo de productos con búsqueda y filtros, carrito, armador de pedidos mayoristas, cotizador de aceite y filtros, formulario de contacto y un asistente con chat. Por el momento el negocio solo vende: no hay servicios de taller (cambio de aceite, mantenimiento) y el sitio no los menciona. Consume datos remotos desde una API de Oracle APEX (ORDS) y usa un fallback local de rubros, marcas y viscosidades cuando la API no está disponible; los productos no tienen fallback (mostraría precios viejos): si no cargan, la página lo dice y ofrece "Reintentar" y WhatsApp. Los pedidos y consultas se envían por WhatsApp: no hay pago en línea ni usuarios.
 
 ## Tecnologías
 
@@ -22,7 +22,7 @@ Sitio web multi-página con landing, información institucional, catálogo de pr
 
 | Ruta | Página | Descripción |
 |------|--------|-------------|
-| `/` | **Inicio** | Landing con hero animado, productos, CTAs y mapa |
+| `/` | **Inicio** | Landing con hero animado, accesos rápidos (viscosidades y pedido mayorista), productos, CTAs y mapa |
 | `/nosotros` | **Nosotros** | Historia, misión/visión/valores, stats, equipo |
 | `/catalogo` | **Catálogo** | Listado de productos con búsqueda y filtros (rubro, marca, viscosidad) |
 | `/cotizador` | **Cotizador** | Formulario multi-paso para cotizar el aceite y los filtros de un vehículo (envía a WhatsApp) |
@@ -31,21 +31,23 @@ Sitio web multi-página con landing, información institucional, catálogo de pr
 | `/contacto` | **Contacto** | Formulario, métodos de contacto, mapa embed, horarios y FAQ |
 | `*` | **404** | Página no encontrada |
 
-El **asistente** no es una ruta: es un botón flotante en todas las páginas (ver más abajo).
+El **asistente** no es una ruta: es un botón flotante ("Consultá") en todas las páginas (ver más abajo).
 
 ## Estructura principal
 
 ```
 src/
-├── App.tsx                      # Router + Layout (Navbar + Footer + Asistente compartidos)
+├── App.tsx                      # Router + Layout (Navbar + Footer + Asistente compartidos, MotionConfig)
+├── index.css                    # Tokens de color claro/oscuro (ver "Diseño y accesibilidad")
 ├── components/
-│   ├── Navbar.tsx               # Navegación responsive con drawer móvil
+│   ├── Navbar.tsx               # Navegación; en el celular, menú en panel lateral (Sheet) y WhatsApp en la cabecera
 │   ├── Footer.tsx               # Footer compartido (horarios y contador de visitas)
-│   ├── ArticleCard.tsx          # Card de producto en el catálogo
+│   ├── ArticleCard.tsx          # Card de producto en el catálogo (botón "Agregar" con aviso)
 │   ├── FilterSidebar.tsx        # Filtros del catálogo (panel lateral / hoja en móvil)
-│   ├── ProductModal.tsx         # Modal de detalle de producto
-│   ├── QuotationModal.tsx       # Modal de cotización con imagen exportable
-│   ├── PedidoMayoristaModal.tsx # Documento del pedido mayorista (descargar / copiar / WhatsApp)
+│   ├── ProductModal.tsx         # Detalle de producto (Dialog): cantidad, viscosidad, copiar imagen
+│   ├── QuotationModal.tsx       # Cotización (Dialog): pedir por WhatsApp, compartir / descargar / copiar imagen
+│   ├── PedidoMayoristaModal.tsx # Documento del pedido mayorista (Dialog: descargar / copiar / WhatsApp)
+│   ├── ThemeToggle.tsx          # Botón de tema claro/oscuro
 │   ├── Asistente.tsx            # Botón flotante y chat del asistente
 │   ├── Markdown.tsx             # Renderer de las respuestas del asistente
 │   ├── SeoMeta.tsx              # Título y descripción por ruta al navegar
@@ -60,7 +62,7 @@ src/
 │   ├── Contacto.tsx             # Contacto + FAQ
 │   └── NotFound.tsx
 ├── hooks/
-│   ├── useArticulos.tsx         # Fetch de productos
+│   ├── useArticulos.tsx         # Fetch de productos (sin fallback) + conPrecioWeb y normalizarViscosidad
 │   ├── useRubros.tsx            # Fetch de rubros (con fallback local)
 │   ├── useMarcas.tsx            # Fetch de marcas (con fallback local)
 │   ├── useViscosidades.tsx      # Fetch de viscosidades (con fallback local)
@@ -75,7 +77,7 @@ src/
 │   ├── salesRanking.ts          # Badges de "más vendidos" del catálogo
 │   ├── productCanvas.ts         # Genera imagen para compartir productos
 │   ├── quotationCanvas.ts       # Tipos/utilidades de la imagen de cotización
-│   ├── pngExport.ts             # Captura de un nodo del DOM a PNG (pedido mayorista)
+│   ├── pngExport.ts             # Captura de un nodo del DOM a PNG (pedido mayorista y cotización)
 │   ├── imageCache.ts            # Caché en memoria de imágenes, solo para la pestaña abierta
 │   └── utils.ts
 └── data/
@@ -158,55 +160,68 @@ Todos bajo `${API_BASE}/josegalvez/paginaweb/`:
 - `GET rubros`, `GET marcas`, `GET viscosidades` — Filtros del catálogo.
 - `GET articulossinimg?cod_empresa=24&es_activo=N` — Productos (paginado con `next.$ref`).
 - `GET articulosimg/{id}` — Imagen binaria del producto.
-- `GET cotizaModelos`, `cotizaMarcas`, `aceites`, `filtroaceite/{modelo}`, `filtroaire/{modelo}`, `filtrocombustible/{modelo}`, `filtrocaja/{modelo}`, `cotizacion/...` — Cotizador.
+- `GET cotizaModelos`, `cotizaMarcas`, `aceites`, `filtroaceite/{modelo}`, `filtroaire/{modelo}`, `filtrocombustible/{modelo}`, `filtrocaja/{modelo}`, `cotizacion/...` — Cotizador. Las listas se cargan con React Query siguiendo `next.$ref` (antes se leía solo la primera página); `cotizacion/...` es un `fetch` al pedir la cotización. "No lo necesito" en un filtro manda `0` como marca de ese filtro.
 - `GET|POST visitas?cod_empresa=24` — Contador de visitas del footer, único y acumulado (`{"total"}`, arranca en 1865). El POST suma una visita y se hace una vez por sesión del navegador. Tabla y handlers en `sql/visitas.sql`.
 - `POST asistente` — Asistente del sitio (body JSON como `text/plain`, sin preflight). Ver [Asistente](#asistente-botón-flotante-todas-las-páginas).
 
 ## Funcionalidades destacadas
 
 ### Catálogo (`/catalogo`)
-- Búsqueda con debounce (300ms) por descripción, marca y rubro.
+- Búsqueda con debounce (300ms) por descripción, marca, rubro y viscosidad. La viscosidad se normaliza (`normalizarViscosidad`: "20W50", "20w-50" y "20 w 50" son lo mismo) y se compara exacta, para que "5W40" no traiga 15W40.
 - Filtros cruzados: al seleccionar un rubro, sólo se muestran las marcas y viscosidades aplicables; ídem para viscosidad y marca.
+- Fila de chips de viscosidad deslizable arriba de la grilla; en el celular, botón "Filtros (n)" y grilla de 2 columnas.
 - Paginación local con 16 artículos por carga ("Cargar más").
-- Chips de filtros activos con cierre rápido y "Limpiar todo".
-- Modal de producto con navegación por teclado y swipe móvil.
-- Botón "Copiar imagen del producto" que genera un PNG con marca, precio y stock.
+- Chips de filtros activos (se toca el chip entero para quitarlo) y "Limpiar todo".
+- Cada tarjeta tiene el botón **"Agregar"** (44px, a todo el ancho) que avisa "Agregado al carrito" con la acción "Ver carrito" y, si ya está, muestra "En el carrito (n)". El nombre abre el detalle (no hay elementos interactivos anidados).
+- Detalle de producto en un `Dialog` (foco atrapado, Escape), con navegación por teclado, swipe móvil, selector de cantidad, viscosidad y "Copiar imagen del producto" (PNG con marca, precio y stock; solo en el detalle).
+- Si los productos no cargan: "No pudimos cargar los productos" con **Reintentar** y "Consultá por WhatsApp", nunca "sin resultados".
 - Badges de "más vendidos" (`src/lib/salesRanking.ts`).
-- **Descuento fijo del 40%** sobre el precio de lista (`DESCUENTO_PORCENTAJE` en `src/lib/config.ts`): se muestran los dos precios.
-- Sincronización de filtros con URL (`?q=&rubro=&marca=&viscosidad=`).
+- **Descuento fijo del 40%** sobre el precio de lista (`DESCUENTO_PORCENTAJE` en `src/lib/config.ts`): se muestran los dos precios. `conPrecioWeb` (`useArticulos.tsx`) es el único cálculo; lo usan catálogo y carrito.
+- Sincronización de filtros con URL (`?q=&rubro=&marca=&viscosidad=`). `viscosidad` acepta el id o el texto (`/catalogo?viscosidad=20W50`, como los accesos rápidos de Inicio).
 
 ### Carrito (`/carrito`)
 - Se arma desde el catálogo ("Agregar"); no deja pasar del stock disponible.
-- Se guarda en `localStorage` (`lubrimec_cart`) y se envía por WhatsApp.
+- Se guarda en `localStorage` (`lubrimec_cart`) y se envía por WhatsApp ("Hacer pedido por WhatsApp").
+- En el celular, barra fija abajo con el total y "Hacer pedido" (el Layout deja espacio y el botón del asistente sube solo si hay productos).
+- Quitar o vaciar no pide confirmación: el aviso trae **Deshacer** (al quitar, se reinserta solo ese producto en su lugar).
+- Muestra el ahorro total por el descuento web.
+- Cada ítem guarda el precio de lista (`precioLista`). Al abrir el carrito se compara con el catálogo actual; si cambió, se actualiza y avisa "Actualizamos el precio de N productos".
 
 ### Cotizador (`/cotizador`)
-- Wizard de pasos: vehículo → viscosidad/marca → existencia → cantidad y descuento → aceites → filtros → cotización.
+- 9 pasos, los mismos de la barra de progreso: Modelo → Tipo → Viscosidad → Existencia → Marca → Cantidad → Productos → Filtros → Cotizar. En el celular, al completar un paso baja solo al siguiente.
+- Buscador de modelo accesible (combobox): flechas, Enter y Escape.
 - Selector de **existencia**: "Con Stock" filtra por disponibilidad; "Todos" muestra todo sin controlar stock.
+- Cada aceite muestra precio de lista, precio web y stock. Cantidad en litros o galones: si todos los aceites de la marca se venden en la misma unidad, se muestra solo esa (con la equivalencia); si no, las dos. El cálculo no cambia.
+- Filtros: tocar la marca elegida la saca; "No lo necesito" lo excluye. Al cambiar de modelo se limpian los filtros del anterior.
 - **Descuento fijo del 40%** (no editable), compartido con el catálogo.
+- Las listas se cargan con React Query; si una falla se ve **Reintentar** y "Consultá por WhatsApp" (no "sin resultados").
+- Lo elegido se guarda en `sessionStorage` (`lubrimec_cotizador`, sin precios): salir y volver en la misma pestaña no lo pierde.
 - Consulta los precios y el descuento aplicado a la API de Oracle APEX.
-- Modal de cotización con imagen exportable:
-  - **Descargar** PNG en máxima resolución (`pixelRatio` dinámico para no exceder los límites de canvas del navegador).
+- Modal de cotización (`Dialog`) con:
+  - **"Pedí estos productos por WhatsApp"**: mensaje con vehículo, aceites, filtros y total (con varios aceites, cada opción con su total para elegir una).
+  - **Compartir imagen** con Web Share (`navigator.share` con el archivo); si el navegador no lo permite, descarga.
+  - **Descargar** PNG en máxima resolución (`pixelRatio` dinámico para no exceder los límites de canvas del navegador, vía `pngExport.ts`).
   - **Copiar** al portapapeles con ancho acotado (~1080px) para que WhatsApp no recomprima tan agresivamente el texto al pegar.
-- Genera mensaje formateado y abre WhatsApp con la cotización detallada.
 
 ### Pedido mayorista (`/mayorista`)
 - Armador de pedidos pensado para quien compra por volumen: lista densa de filas (foto, precio, stock) en vez de tarjetas, para elegir muchos productos rápido.
 - Un toque en la fila agrega el producto; la cantidad se **escribe** en el campo del stepper (pedir 24 unidades no requiere 24 clics).
-- Panel "Mi pedido" fijo a la derecha en escritorio; en móvil es una barra inferior que abre una hoja con el mismo panel.
+- Panel "Mi pedido" fijo a la derecha en escritorio; en móvil es una barra inferior que abre una hoja (`Sheet`) con el mismo panel. Steppers, chips de rubro y botones de 44px.
+- Si los productos no cargan, el error trae **Reintentar**.
 - Pedir más que el stock actual está permitido (se avisa en la fila): el stock es una referencia, el pedido se confirma por WhatsApp.
 - El pedido se guarda en `localStorage` (`lubrimec_lista_mayorista`), separado del carrito minorista para que vaciar uno no borre el otro.
-- Modal con el documento del pedido (tipo remito, con número y fecha) y tres salidas: **Descargar** PNG, **Copiar** al portapapeles y **Enviar** por WhatsApp.
+- "Ver mi pedido" abre un `Dialog` (pantalla completa en el celular) con el documento del pedido (tipo remito, con número y fecha) y tres salidas: **Descargar** PNG, **Copiar** al portapapeles y **Enviar** por WhatsApp.
 - Descuento en `DESCUENTO_MAYORISTA` (`src/lib/config.ts`). Hoy es 40%, igual que el minorista, pero se declara aparte para poder moverlo sin tocar el catálogo.
 - Entradas al armador: menú principal y footer, más un enlace en el banner de descuento del catálogo.
 
 ### Contacto (`/contacto`)
-- Formulario validado que abre WhatsApp con el mensaje formateado (sin backend).
+- Formulario validado que abre WhatsApp con el mensaje formateado (sin backend). El teléfono es opcional ("Solo si querés que te llamemos").
 - Mapa de Google Maps embebido.
 - Horarios y sección de FAQ con acordeón animado (datos de `src/data/negocio.ts`).
 
 ### Asistente (botón flotante, todas las páginas)
 
-Chat para clientes: productos, precios, stock, filtros por vehículo, horarios y cómo usar el sitio. En escritorio es una tarjeta abajo a la derecha que sigue abierta al navegar; en el celular, una hoja. Los enlaces de las respuestas (por ejemplo "ver en el catálogo") abren la página dentro del sitio.
+Chat para clientes: productos, precios, stock, filtros por vehículo, horarios y cómo usar el sitio. Se abre con el botón "Consultá" (ícono + texto, se puede arrastrar; en el celular sube en `/mayorista` y en `/carrito` con productos para no tapar la barra de abajo). En escritorio es una tarjeta abajo a la derecha que sigue abierta al navegar; en el celular, una hoja. Los enlaces de las respuestas (por ejemplo "ver en el catálogo") abren la página dentro del sitio.
 
 **Cómo funciona**
 
@@ -267,11 +282,27 @@ SELECT TRUNC(fecha, 'MM') mes, COUNT(*) preguntas,
 
 Si se cambia un endpoint de `rubros` o `viscosidades`, o el SQL de productos o filtros, se vuelve a correr `sql/asistente-vistas.sql`.
 
+### Diseño y accesibilidad
+- **Tokens de color** en `src/index.css` (claro y oscuro) y `tailwind.config.ts`, con contraste AA (≥ 4,5:1):
+
+  | Token | Uso |
+  |-------|-----|
+  | `bg-primary text-primary-foreground` | Botones ámbar: texto oscuro (el blanco daba 3:1) |
+  | `text-primary-text` | Ámbar como texto: precios, enlaces, ítem activo |
+  | `bg-whatsapp text-whatsapp-foreground` | Todo botón de WhatsApp |
+  | `success` / `warning` / `promo` (+ `-foreground`) | Stock, avisos y descuentos o badges |
+
+  Nada de colores sueltos (`green-500`, `amber-600`, `#fff`…): rompen el modo oscuro o el contraste.
+- Objetivos táctiles de **44px** o más (`size-11` / `min-h-11`) y foco visible `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`.
+- Modales y paneles con `Dialog` / `Sheet` de shadcn (foco atrapado y Escape), no hechos a mano.
+- **Menos movimiento**: `<MotionConfig reducedMotion="user">` (App.tsx) y `@media (prefers-reduced-motion: reduce)` en `index.css` apagan animaciones y scroll suave si el sistema lo pide.
+- En el celular, `backdrop-blur` y `hover:scale` solo desde `md:` (rendimiento en gama baja).
+
 ### Datos y caché
 - **React Query** con caché de 5 minutos (`staleTime`) y 10 en memoria (`gcTime`), sin recargar al volver a la pestaña: un producto nuevo cargado en APEX aparece a los ~5 minutos o al recargar.
 - Las imágenes de productos se guardan en memoria solo mientras la pestaña está abierta (`src/lib/imageCache.ts`).
 - **No hay Service Worker.** `public/sw.js` es un "kill switch" que se auto-desinstala y borra cualquier caché de PWA antigua en dispositivos que ya la tenían instalada; `src/main.tsx` también desregistra Service Workers previos y limpia `caches` al cargar.
-- En `localStorage` se guardan: el tema (`lubrimec-theme`), el carrito (`lubrimec_cart`), el pedido mayorista (`lubrimec_lista_mayorista` y `lubrimec_mayorista_cliente`) el id del dispositivo para el asistente (`lubrimec_dispositivo`) y dónde se dejó el botón del asistente (`lubrimec_asistente_boton`). En `sessionStorage`, si la visita ya se contó.
+- En `localStorage` se guardan: el tema (`lubrimec-theme`), el carrito (`lubrimec_cart`), el pedido mayorista (`lubrimec_lista_mayorista` y `lubrimec_mayorista_cliente`) el id del dispositivo para el asistente (`lubrimec_dispositivo`) y dónde se dejó el botón del asistente (`lubrimec_asistente_boton`). En `sessionStorage`, si la visita ya se contó y lo elegido en el Cotizador (`lubrimec_cotizador`: solo ids, cantidades y unidad, nunca precios), para que no se pierda al salir y volver en la misma pestaña.
 
 ## Despliegue
 
@@ -322,6 +353,9 @@ La sesión principal hace de coordinadora: decide qué agentes intervienen, les 
 | `depuracion-sistematica` | Investigar un error (tabla de fallas conocidas del proyecto) |
 | `registrar-decision` | Dejar por escrito una decisión o regla nueva en `CLAUDE.md` |
 | `preparar-publicacion` | Antes de un push a `main` (que publica en producción) |
+| `validar-cambios` | Al terminar un cambio: qué correr, qué no se puede verificar y cómo reportarlo |
+| `seguridad-app` | Checklist de seguridad del sitio (ORDS público, asistente y su clave, front, secretos) |
+| `documentar-cambios` | Dónde y cómo documentar un cambio ya verificado |
 
 Reglas que el equipo respeta: valida con `tsc`, `eslint` sobre los archivos tocados y `npm run test`; los scripts de `sql/` los corre el usuario en APEX, nunca Claude; sin commit ni push sin pedido explícito (un push a `main` publica).
 

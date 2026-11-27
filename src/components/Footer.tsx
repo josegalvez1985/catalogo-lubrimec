@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { Phone, MapPin, Clock, BookOpen, Wrench, Home, Users, MessageSquare, ClipboardList, Eye } from "lucide-react";
 import lubrimecLogo from "@/assets/lubrimec-logo-sm.png";
 import { useVisitas } from "@/hooks/useVisitas";
-import { DIRECCION, HORARIOS, MAPA_URL } from "@/data/negocio";
+import { DIRECCION, HORARIOS, MAPA_URL, TELEFONO } from "@/data/negocio";
+import { WHATSAPP_NUMBER } from "@/lib/config";
 
 const formatNumero = (n: number) => n.toLocaleString("es-PY");
 
@@ -53,13 +54,13 @@ export default function Footer() {
               Tu lubricentro de confianza en San Lorenzo. Venta de lubricantes, filtros y aceites para tu vehículo.
             </p>
             <a
-              href="https://wa.me/595974759037"
+              href={`https://wa.me/${WHATSAPP_NUMBER}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-500 hover:bg-green-600 text-white text-sm font-semibold transition-colors shadow-md"
+              className="inline-flex items-center gap-2 px-4 min-h-11 rounded-full bg-whatsapp hover:bg-whatsapp/90 text-whatsapp-foreground text-sm font-semibold transition-colors shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <svg viewBox="0 0 32 32" className="w-4 h-4" aria-hidden="true">
-                <path fill="#fff" d="M16.03 3C9.22 3 3.98 8.24 3.98 15.05c0 2.65.86 5.1 2.34 7.11L3 29l6.18-3.29c1.86 1.03 3.98 1.59 6.85 1.59 6.81 0 12.05-5.24 12.05-12.05S22.84 3 16.03 3zm6.87 18.22c-.26.73-1.49 1.39-2.07 1.47-.54.08-1.2.12-2.98-.44-2.57-.86-4.23-2.98-4.36-3.13-.13-.16-1.04-1.22-1.04-2.33 0-1.11.64-1.66.87-1.89.23-.23.5-.26.68-.26.17 0 .35 0 .5.01.16.01.38-.06.59.45.21.51.71 1.76.77 1.9.06.14.1.3.02.48-.08.18-.12.3-.24.46-.12.16-.26.36-.36.49-.12.16-.24.34-.1.57.14.23.62 1.02 1.33 1.65.92.82 1.69 1.2 2.01 1.34.32.14.51.12.7-.07.19-.19.83-.98 1.05-1.32.22-.34.43-.28.72-.17.29.11 1.83.86 2.14 1.01.31.15.52.23.6.36.08.13.08.76-.18 1.49z" />
+                <path fill="currentColor" d="M16.03 3C9.22 3 3.98 8.24 3.98 15.05c0 2.65.86 5.1 2.34 7.11L3 29l6.18-3.29c1.86 1.03 3.98 1.59 6.85 1.59 6.81 0 12.05-5.24 12.05-12.05S22.84 3 16.03 3zm6.87 18.22c-.26.73-1.49 1.39-2.07 1.47-.54.08-1.2.12-2.98-.44-2.57-.86-4.23-2.98-4.36-3.13-.13-.16-1.04-1.22-1.04-2.33 0-1.11.64-1.66.87-1.89.23-.23.5-.26.68-.26.17 0 .35 0 .5.01.16.01.38-.06.59.45.21.51.71 1.76.77 1.9.06.14.1.3.02.48-.08.18-.12.3-.24.46-.12.16-.26.36-.36.49-.12.16-.24.34-.1.57.14.23.62 1.02 1.33 1.65.92.82 1.69 1.2 2.01 1.34.32.14.51.12.7-.07.19-.19.83-.98 1.05-1.32.22-.34.43-.28.72-.17.29.11 1.83.86 2.14 1.01.31.15.52.23.6.36.08.13.08.76-.18 1.49z" />
               </svg>
               Chateá con nosotros
             </a>
@@ -73,9 +74,9 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     to={link.href}
-                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors group"
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary-text transition-colors group min-h-11"
                   >
-                    <link.icon className="w-4 h-4 group-hover:text-primary transition-colors" />
+                    <link.icon className="w-4 h-4 group-hover:text-primary-text transition-colors" />
                     {link.label}
                   </Link>
                 </li>
@@ -89,8 +90,8 @@ export default function Footer() {
             <ul className="space-y-3">
               <li className="flex items-start gap-2.5 text-sm text-muted-foreground">
                 <Phone className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
-                <a href="tel:+595974759037" className="hover:text-foreground transition-colors">
-                  +595 974 759 037
+                <a href={`tel:${TELEFONO.replace(/\s+/g, "")}`} className="hover:text-foreground transition-colors">
+                  {TELEFONO}
                 </a>
               </li>
               <li className="flex items-start gap-2.5 text-sm text-muted-foreground">
@@ -101,7 +102,7 @@ export default function Footer() {
                     href={MAPA_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-primary hover:underline"
+                    className="text-xs text-primary-text hover:underline"
                   >
                     Ver en Google Maps →
                   </a>

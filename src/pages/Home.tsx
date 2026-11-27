@@ -13,10 +13,15 @@ import {
   Filter,
   Settings,
   ExternalLink,
+  ClipboardList,
 } from "lucide-react";
 import lubrimecLogo from "@/assets/lubrimec-logo-sm.png";
 import lubriautoLogo from "@/assets/lubriauto-logo-sm.png";
-import { DIRECCION, MAPA_URL } from "@/data/negocio";
+import { DIRECCION, MAPA_URL, TELEFONO } from "@/data/negocio";
+import { DESCUENTO_MAYORISTA, WHATSAPP_NUMBER } from "@/lib/config";
+
+// Viscosidades comunes para el acceso rápido; el catálogo normaliza el texto del filtro.
+const VISCOSIDADES_RAPIDAS = ["10W30", "15W40", "20W50", "5W30"];
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -33,29 +38,29 @@ const PRODUCTOS = [
     icon: Droplets,
     title: "Aceites",
     desc: "Aceites de motor y de caja: mineral, semisintético y sintético, para autos, motos y camiones.",
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-400/10",
+    color: "text-primary-text",
+    bg: "bg-primary/10",
   },
   {
     icon: Filter,
     title: "Filtros",
     desc: "Filtros de aceite, aire, combustible y caja. Buscá los que lleva tu vehículo en el cotizador.",
-    color: "text-sky-600 dark:text-sky-400",
-    bg: "bg-sky-400/10",
+    color: "text-foreground",
+    bg: "bg-muted",
   },
   {
     icon: Settings,
     title: "Grasas y líquidos",
     desc: "Grasas, líquido de frenos, refrigerante y más productos para tu vehículo.",
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-400/10",
+    color: "text-success",
+    bg: "bg-success/10",
   },
   {
     icon: ShieldCheck,
     title: "Marcas reconocidas",
     desc: "Productos originales de marcas de confianza, con precio y stock en línea.",
-    color: "text-purple-600 dark:text-purple-400",
-    bg: "bg-purple-400/10",
+    color: "text-foreground",
+    bg: "bg-secondary",
   },
 ];
 
@@ -141,52 +146,41 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== LUBRIAUTO LINK ===== */}
+      {/* ===== ACCESOS RÁPIDOS ===== */}
       <section className="pt-2 pb-8 px-4">
-        <div className="max-w-5xl mx-auto">
-          <motion.a
-            href="https://josegalvez1985.github.io/lubriauto-your-auto-hub/"
-            target="_blank"
-            rel="noopener noreferrer"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="group flex flex-col sm:flex-row items-center gap-4 sm:gap-5 rounded-3xl bg-gradient-to-br from-sky-500/15 via-sky-500/5 to-transparent border border-sky-500/20 p-5 sm:p-6 hover:border-sky-500/40 hover:shadow-lg hover:shadow-sky-500/10 transition-all duration-300 hover:-translate-y-1"
+        <div className="max-w-5xl mx-auto flex flex-col gap-4">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground mb-2">Buscá aceite por viscosidad</h2>
+            <ul className="flex flex-wrap gap-2">
+              {VISCOSIDADES_RAPIDAS.map((v) => (
+                <li key={v}>
+                  <Link
+                    to={`/catalogo?viscosidad=${encodeURIComponent(v)}`}
+                    className="inline-flex items-center justify-center min-h-11 px-4 rounded-full border border-border bg-card text-sm font-semibold text-foreground hover:border-primary/50 hover:bg-primary/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    {v}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link
+            to="/mayorista"
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4 min-h-11 hover:border-primary/50 hover:bg-primary/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <div className="relative shrink-0">
-              <div className="absolute inset-0 rounded-3xl bg-white/95 shadow-xl shadow-black/20" />
-              <img
-                src={lubriautoLogo}
-                alt="LubriAuto"
-                className="relative z-10 w-20 h-20 object-contain p-2"
-              />
-            </div>
-            <div className="flex-1 text-center sm:text-left">
-              <p className="text-xs font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-widest mb-1">
-                Nuestra app compañera
-              </p>
-              <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-1.5 leading-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
-                TU VEHÍCULO, SIEMPRE<br className="hidden sm:block" /> EN BUENAS MANOS.
-              </h3>
-              <p className="text-sm text-muted-foreground max-w-xl mb-2.5">
-                Lleva el control total de los servicios, cambios de aceite, filtros y repuestos de tu auto en una sola app.
-              </p>
-              <div className="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-1 text-xs font-medium text-foreground/80">
-                {["Cambios de aceite", "Repuestos y filtros", "Kilometraje", "Historial seguro"].map((f, i) => (
-                  <span key={f} className="flex items-center gap-1.5">
-                    {i > 0 && <span className="text-sky-500/50">·</span>}
-                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                    {f}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-sky-500 text-white font-semibold text-sm shadow-lg shadow-sky-500/25 group-hover:bg-sky-600 transition-all group-hover:scale-105 shrink-0">
-              Abrir LubriAuto
-              <ExternalLink className="w-4 h-4" />
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center">
+                <ClipboardList className="w-5 h-5 text-primary-text" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-foreground">Pedido mayorista</span>
+                <span className="block text-xs text-muted-foreground">
+                  Armá tu lista por volumen con {DESCUENTO_MAYORISTA}% de descuento
+                </span>
+              </span>
             </span>
-          </motion.a>
+            <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </Link>
         </div>
       </section>
 
@@ -227,7 +221,7 @@ export default function Home() {
             viewport={{ once: true }}
             className="text-center mb-14"
           >
-            <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">Nuestros productos</p>
+            <p className="text-sm font-semibold text-primary-text uppercase tracking-widest mb-2">Nuestros productos</p>
             <h2 className="text-4xl md:text-5xl font-bold text-foreground" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               TODO LO QUE TU AUTO NECESITA
             </h2>
@@ -258,6 +252,55 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ===== LUBRIAUTO LINK ===== */}
+      <section className="pt-2 pb-8 px-4">
+        <div className="max-w-5xl mx-auto">
+          <motion.a
+            href="https://josegalvez1985.github.io/lubriauto-your-auto-hub/"
+            target="_blank"
+            rel="noopener noreferrer"
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            className="group flex flex-col sm:flex-row items-center gap-4 sm:gap-5 rounded-3xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-border p-5 sm:p-6 hover:border-primary/40 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <div className="relative shrink-0">
+              <div className="absolute inset-0 rounded-3xl bg-white/95 shadow-xl shadow-black/20" />
+              <img
+                src={lubriautoLogo}
+                alt="LubriAuto"
+                className="relative z-10 w-20 h-20 object-contain p-2"
+              />
+            </div>
+            <div className="flex-1 text-center sm:text-left">
+              <p className="text-xs font-semibold text-primary-text uppercase tracking-widest mb-1">
+                Nuestra app compañera
+              </p>
+              <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-1.5 leading-tight" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+                TU VEHÍCULO, SIEMPRE<br className="hidden sm:block" /> EN BUENAS MANOS.
+              </h3>
+              <p className="text-sm text-muted-foreground max-w-xl mb-2.5">
+                Llevá el control de los aceites, filtros y repuestos de tu auto en una sola app.
+              </p>
+              <div className="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-1 text-xs font-medium text-foreground/80">
+                {["Aceites y filtros", "Repuestos", "Kilometraje", "Historial seguro"].map((f, i) => (
+                  <span key={f} className="flex items-center gap-1.5">
+                    {i > 0 && <span className="text-muted-foreground" aria-hidden="true">·</span>}
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                    {f}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm min-h-11 shadow-lg shadow-primary/25 group-hover:bg-primary/90 transition-all group-hover:scale-105 shrink-0">
+              Abrir LubriAuto
+              <ExternalLink className="w-4 h-4" />
+            </span>
+          </motion.a>
+        </div>
+      </section>
+
       {/* ===== CTA SECTION ===== */}
       <section className="py-20 px-4">
         <div className="max-w-7xl mx-auto">
@@ -274,7 +317,7 @@ export default function Home() {
               <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-primary/10 blur-2xl" />
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-primary/20 flex items-center justify-center mb-4">
-                  <BookOpen className="w-6 h-6 text-primary" />
+                  <BookOpen className="w-6 h-6 text-primary-text" />
                 </div>
                 <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                   CATÁLOGO DE PRODUCTOS
@@ -299,12 +342,12 @@ export default function Home() {
               whileInView="visible"
               viewport={{ once: true }}
               custom={1}
-              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent border border-emerald-500/20 p-8 flex flex-col justify-between min-h-[260px]"
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-success/20 via-success/10 to-transparent border border-success/30 p-8 flex flex-col justify-between min-h-[260px]"
             >
-              <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl" />
+              <div className="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-success/10 blur-2xl" />
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center mb-4">
-                  <Wrench className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                <div className="w-12 h-12 rounded-2xl bg-success/20 flex items-center justify-center mb-4">
+                  <Wrench className="w-6 h-6 text-success" />
                 </div>
                 <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-2" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                   COTIZADOR DE ACEITE Y FILTROS
@@ -315,7 +358,7 @@ export default function Home() {
               </div>
               <Link
                 to="/cotizador"
-                className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-xl bg-emerald-500 text-white font-semibold text-sm hover:bg-emerald-600 transition-all hover:scale-105 self-start"
+                className="inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-xl bg-success text-success-foreground font-semibold text-sm min-h-11 hover:bg-success/90 transition-all hover:scale-105 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Cotizá ahora
                 <ChevronRight className="w-4 h-4" />
@@ -336,7 +379,7 @@ export default function Home() {
             className="flex flex-col md:flex-row items-center justify-between gap-8"
           >
             <div>
-              <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">¿Dónde estamos?</p>
+              <p className="text-sm font-semibold text-primary-text uppercase tracking-widest mb-2">¿Dónde estamos?</p>
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-3" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                 ENCONTRANOS EN SAN LORENZO
               </h2>
@@ -347,7 +390,7 @@ export default function Home() {
                 </p>
                 <p className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-primary shrink-0" />
-                  +595 974 759 037
+                  {TELEFONO}
                 </p>
               </div>
             </div>
@@ -362,13 +405,13 @@ export default function Home() {
                 Ver en Google Maps
               </a>
               <a
-                href="https://wa.me/595974759037"
+                href={`https://wa.me/${WHATSAPP_NUMBER}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-green-500 text-white font-semibold text-sm hover:bg-green-600 transition-all hover:scale-105"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-whatsapp text-whatsapp-foreground font-semibold text-sm min-h-11 hover:bg-whatsapp/90 transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <svg viewBox="0 0 32 32" className="w-4 h-4" aria-hidden="true">
-                  <path fill="#fff" d="M16.03 3C9.22 3 3.98 8.24 3.98 15.05c0 2.65.86 5.1 2.34 7.11L3 29l6.18-3.29c1.86 1.03 3.98 1.59 6.85 1.59 6.81 0 12.05-5.24 12.05-12.05S22.84 3 16.03 3zm6.87 18.22c-.26.73-1.49 1.39-2.07 1.47-.54.08-1.2.12-2.98-.44-2.57-.86-4.23-2.98-4.36-3.13-.13-.16-1.04-1.22-1.04-2.33 0-1.11.64-1.66.87-1.89.23-.23.5-.26.68-.26.17 0 .35 0 .5.01.16.01.38-.06.59.45.21.51.71 1.76.77 1.9.06.14.1.3.02.48-.08.18-.12.3-.24.46-.12.16-.26.36-.36.49-.12.16-.24.34-.1.57.14.23.62 1.02 1.33 1.65.92.82 1.69 1.2 2.01 1.34.32.14.51.12.7-.07.19-.19.83-.98 1.05-1.32.22-.34.43-.28.72-.17.29.11 1.83.86 2.14 1.01.31.15.52.23.6.36.08.13.08.76-.18 1.49z" />
+                  <path fill="currentColor" d="M16.03 3C9.22 3 3.98 8.24 3.98 15.05c0 2.65.86 5.1 2.34 7.11L3 29l6.18-3.29c1.86 1.03 3.98 1.59 6.85 1.59 6.81 0 12.05-5.24 12.05-12.05S22.84 3 16.03 3zm6.87 18.22c-.26.73-1.49 1.39-2.07 1.47-.54.08-1.2.12-2.98-.44-2.57-.86-4.23-2.98-4.36-3.13-.13-.16-1.04-1.22-1.04-2.33 0-1.11.64-1.66.87-1.89.23-.23.5-.26.68-.26.17 0 .35 0 .5.01.16.01.38-.06.59.45.21.51.71 1.76.77 1.9.06.14.1.3.02.48-.08.18-.12.3-.24.46-.12.16-.26.36-.36.49-.12.16-.24.34-.1.57.14.23.62 1.02 1.33 1.65.92.82 1.69 1.2 2.01 1.34.32.14.51.12.7-.07.19-.19.83-.98 1.05-1.32.22-.34.43-.28.72-.17.29.11 1.83.86 2.14 1.01.31.15.52.23.6.36.08.13.08.76-.18 1.49z" />
                 </svg>
                 Escribinos
               </a>

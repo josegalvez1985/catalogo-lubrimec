@@ -18,7 +18,8 @@ Sitio catálogo/e-commerce de LUBRIMEC (lubricentro en San Lorenzo, Paraguay), e
 - Si un cambio altera lo que el cliente ve o puede hacer (páginas, precios, políticas, pasos), actualizar en el mismo cambio la guía del asistente (`armarGuia()` en `src/lib/asistente.ts`) y, si corresponde, `src/data/negocio.ts`.
 
 ### Frontend
-- UI con los componentes de `src/components/ui/` (shadcn) y los tokens de color de `src/index.css` (`primary`, `accent`, etc.), que tienen variante clara y oscura. Nada de colores sueltos que rompan el modo oscuro.
+- UI con los componentes de `src/components/ui/` (shadcn) y los tokens de color de `src/index.css` (`primary`, `accent`, etc.), que tienen variante clara y oscura. Nada de colores sueltos que rompan el modo oscuro. Ámbar como texto (precios, enlaces) con `text-primary-text`; botones de WhatsApp con `bg-whatsapp`; stock, avisos y descuentos con `success` / `warning` / `promo` (tabla en el README, "Diseño y accesibilidad").
+- Accesibilidad mínima: contraste AA, objetivos táctiles ≥ 44px, foco visible (`focus-visible:ring-2 ring-ring ring-offset-2`), modales con `Dialog`/`Sheet` de shadcn (nunca hechos a mano) y animaciones que respeten `prefers-reduced-motion` (ya lo hace `MotionConfig` en `App.tsx`).
 - Datos remotos solo con React Query, con el patrón de `src/hooks/` (`useRubros`, `useArticulos`): `fetch` a `${API_BASE}/josegalvez/paginaweb/...`, seguir la paginación `next.$ref` de ORDS y usar el fallback local de `src/data/` cuando existe.
 - Peticiones POST a ORDS: **solo "simples" para CORS** (sin body o con body `text/plain` y únicamente el header `Accept`), así el navegador no manda preflight OPTIONS. Ver `useVisitas.tsx` y `asistente.ts`.
 - **Sin Service Worker ni caché persistente de datos.** `public/sw.js` es un kill switch y `src/main.tsx` desregistra SW viejos: no reintroducir PWA ni caché de datos. En `localStorage` van solo las claves listadas en el README (tema, carrito, pedido mayorista, dispositivo y botón del asistente).
@@ -80,6 +81,9 @@ La sesión principal es el **coordinador**: analiza la solicitud, elige el míni
 | depuracion-sistematica | Investigar un error; tiene la tabla de fallas conocidas del proyecto |
 | registrar-decision | El usuario elige una alternativa o un error enseña una regla nueva |
 | preparar-publicacion | Antes de un push a `main` (que publica en producción) |
+| validar-cambios | Al terminar un cambio: qué correr, qué no se puede verificar y cómo reportarlo |
+| seguridad-app | Checklist de seguridad del sitio (ORDS público, asistente y su clave, front, secretos) |
+| documentar-cambios | Dónde y cómo documentar un cambio ya verificado |
 
 Además: `/code-review`, `/security-review`, `/simplify`, `skill-creator`, `claude-api`.
 

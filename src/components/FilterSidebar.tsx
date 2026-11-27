@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDown, X, SlidersHorizontal, PanelLeftClose } from "lucide-react";
 
 type ExpandedSections = {
@@ -30,20 +30,26 @@ function FilterSection({
   onToggle: () => void;
   loading: boolean;
 }) {
+  const panelId = useId();
   return (
     <div className="border-b border-border pb-4">
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center justify-between py-3 px-0 hover:text-primary transition-colors"
-      >
-        <h3 className="font-semibold text-foreground">{title}</h3>
-        <div style={{ transform: `rotate(${expanded ? 0 : -90}deg)`, transition: "transform 0.2s" }}>
-          <ChevronDown className="w-4 h-4" />
-        </div>
-      </button>
+      <h3 className="font-semibold text-foreground">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          className="w-full min-h-11 flex items-center justify-between py-3 px-0 hover:text-primary-text transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          {title}
+          <span aria-hidden="true" style={{ transform: `rotate(${expanded ? 0 : -90}deg)`, transition: "transform 0.2s" }}>
+            <ChevronDown className="w-4 h-4" />
+          </span>
+        </button>
+      </h3>
 
       {expanded && (
-        <div className="space-y-2">
+        <div id={panelId} className="space-y-2">
           {items.length === 0 ? (
             <p className="text-sm text-muted-foreground p-2">
               {loading ? "Cargando..." : "Sin opciones con los filtros elegidos"}
@@ -104,7 +110,7 @@ function ChipGroup({
   loading: boolean;
 }) {
   const chipClass = (active: boolean) =>
-    `px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+    `px-4 py-2 min-h-11 rounded-full text-sm font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
       active
         ? "bg-primary text-primary-foreground border-primary"
         : "bg-card/60 text-foreground border-border hover:border-primary/40"
@@ -211,8 +217,8 @@ export default function FilterSidebar({
 
       {/* Sheet */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-50 lg:hidden bg-card rounded-t-[2.5rem] border-t border-border shadow-2xl flex flex-col max-h-[85vh] transition-transform duration-300 ${
-          isOpen ? "translate-y-0" : "translate-y-full"
+        className={`fixed inset-x-0 bottom-0 z-50 lg:hidden bg-card rounded-t-[2.5rem] border-t border-border shadow-2xl flex flex-col max-h-[85vh] transition-[transform,visibility] duration-300 ${
+          isOpen ? "translate-y-0" : "translate-y-full invisible"
         }`}
       >
         {/* Header sticky con barra de arrastre + cerrar */}
@@ -222,7 +228,7 @@ export default function FilterSidebar({
             <h2 className="text-lg font-bold text-foreground">Filtros</h2>
             <button
               onClick={onClose}
-              className="p-2 -mr-2 hover:bg-secondary/50 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+              className="size-11 -mr-2 flex items-center justify-center hover:bg-secondary/50 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               aria-label="Cerrar filtros"
             >
               <X className="w-5 h-5" />
@@ -239,7 +245,7 @@ export default function FilterSidebar({
                 <button
                   key={opt.value}
                   onClick={() => onStockChange(opt.value)}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+                  className={`px-4 py-2 min-h-11 rounded-full text-sm font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                     stockFilter === opt.value
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-card/60 text-foreground border-border hover:border-primary/40"
@@ -278,7 +284,7 @@ export default function FilterSidebar({
       {collapsed && (
         <button
           onClick={() => setCollapsed(false)}
-          className="hidden lg:flex items-center gap-2 self-start mt-4 ml-2 px-4 py-2 rounded-full bg-card/60 backdrop-blur-md border border-border text-foreground hover:border-primary/40 hover:text-primary text-sm font-medium transition-colors shadow-sm"
+          className="hidden lg:flex items-center gap-2 self-start mt-4 ml-2 px-4 py-2 rounded-full bg-card/60 backdrop-blur-md border border-border text-foreground hover:border-primary/40 hover:text-primary-text text-sm font-medium transition-colors shadow-sm"
           aria-label="Mostrar filtros"
         >
           <SlidersHorizontal className="w-4 h-4" />
@@ -329,7 +335,7 @@ export default function FilterSidebar({
           {hasActiveFilters && (
             <button
               onClick={onClearAll}
-              className="w-full mt-6 px-4 py-2 rounded-full bg-primary/10 text-primary hover:bg-primary/20 text-sm font-medium transition-colors"
+              className="w-full mt-6 px-4 py-2 rounded-full bg-primary/10 text-primary-text hover:bg-primary/20 text-sm font-medium transition-colors"
             >
               Limpiar filtros
             </button>

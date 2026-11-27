@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Download, Copy, Check, Loader2 } from 'lucide-react';
-import { toBlob } from 'html-to-image';
-import { API_BASE } from '@/lib/config';
+import { X, Download, Copy, Check, Loader2, Share2, MessageCircle } from 'lucide-react';
+import { API_BASE, WHATSAPP_NUMBER } from '@/lib/config';
+import { TELEFONO } from '@/data/negocio';
+import { capturarNodoPng, descargarBlob } from '@/lib/pngExport';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { type QuotationData } from '@/lib/quotationCanvas';
 import { computeRankBadges, type RankBadge } from '@/lib/salesRanking';
 import logo from '@/assets/lubrimec-logo.png';
@@ -54,7 +55,7 @@ interface QuotationModalProps {
   isOpen: boolean;
   onClose: () => void;
   data: QuotationData;
-  /** @deprecated ya no se muestran en la cotización; se mantienen para compatibilidad del llamador */
+  /** Cantidad de aceite elegida: se usa en el mensaje de WhatsApp (no se muestra en la imagen). */
   cantidadLitros?: string;
   cantidadGalones?: string;
   aceitesSeleccionados?: Array<{ id: number; nombre: string; precioBruto?: number | null; valoracion?: number | null }>;
@@ -93,7 +94,7 @@ function MarcaStars({ valoracion, size = 'sm' }: { valoracion: number; size?: 's
   return (
     <span className="inline-flex gap-px leading-none" aria-label={`${valoracion} de 5 estrellas`}>
       {Array.from({ length: 5 }, (_, i) => (
-        <span key={i} style={{ fontSize: px }} className={i < valoracion ? 'text-yellow-400' : 'text-gray-300 dark:text-white/20'}>★</span>
+        <span key={i} style={{ fontSize: px }} className={i < valoracion ? 'text-warning' : 'text-muted-foreground/40'}>★</span>
       ))}
     </span>
   );
@@ -134,9 +135,9 @@ function PriceBlock({
           ? 'text-xs font-bold'
           : 'text-[9px] font-semibold';
   const alignCls = align === 'right' ? 'text-right' : align === 'left' ? 'text-left' : 'text-center';
-  const mutedCls = inverted ? 'text-primary-foreground/60' : 'text-muted-foreground';
+  const mutedCls = inverted ? 'text-primary-foreground/80' : 'text-muted-foreground';
   const mainCls = inverted ? 'text-primary-foreground' : 'text-foreground';
-  const saveCls = inverted ? 'text-white/90' : 'text-emerald-600 dark:text-emerald-400';
+  const saveCls = inverted ? 'text-primary-foreground' : 'text-success';
   return (
     <div className={`${alignCls} leading-tight`}>
       {tieneDesc ? (
@@ -156,6 +157,8 @@ export default function QuotationModal({
   isOpen,
   onClose,
   data,
+  cantidadLitros,
+  cantidadGalones,
   aceitesSeleccionados,
   apiData,
 }: QuotationModalProps) {
@@ -163,153 +166,37 @@ export default function QuotationModal({
   const [downloading, setDownloading] = useState(false);
   const [copying, setCopying] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // Mientras capturamos, forzamos el layout de 3 columnas (imagen | precio | total)
   // sin importar el ancho de pantalla. Las clases `sm:` dependen del viewport, así
   // que en móvil no servirían para la imagen: por eso usamos esta bandera.
   const [capturing, setCapturing] = useState(false);
-
-  // pixelRatio dinámico: maximiza la calidad sin superar los límites de canvas
-  // del navegador (lado máx ~16384px y área máx ~256MP en iOS/Safari). Con muchos
-  // objetos el nodo crece y un ratio fijo desbordaría el canvas, dejándolo en blanco.
-  const calcPixelRatio = (node: HTMLElement) => {
-    const { width, height } = node.getBoundingClientRect();
-    if (!width || !height) return 2.5;
-
-    const MAX_SIDE = 16384; // límite de ancho/alto de canvas
-    // Tope de área según navegador: iOS/Safari limita el canvas a ~16MP; el resto
-    // (Chrome/Edge/Firefox, desktop y Android) soporta mucho más, así una lista
-    // larga mantiene el ratio alto y no sale pixelada.
-    const ua = navigator.userAgent;
-    const isIOS = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    const isSafari = /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua);
-    const MAX_AREA = isIOS || isSafari ? 16_000_000 : 64_000_000;
-    const TARGET = 2.5; // calidad HD deseada
-
-    const ratioBySide = Math.min(MAX_SIDE / width, MAX_SIDE / height);
-    const ratioByArea = Math.sqrt(MAX_AREA / (width * height));
-
-    // Nunca subir de TARGET ni bajar de 1 (mínimo aceptable). Redondeamos a 0.5
-    // para evitar ratios fraccionarios raros (p. ej. 2.37) que suavizan bordes y
-    // texto; un múltiplo de 0.5 mantiene la grilla de píxeles más nítida.
-    const raw = Math.max(1, Math.min(TARGET, ratioBySide, ratioByArea));
-    return Math.max(1, Math.floor(raw * 2) / 2);
-  };
 
   // Ancho FIJO del contenido (las filas se renderizan siempre a este ancho, donde
   // el grid de 3 columnas se ve equilibrado y sin huecos). El alto es automático:
   // la imagen se ajusta a la altura real del contenido según la cantidad de objetos.
   const CONTENT_WIDTH = 1100;
 
+  // Captura con el motor compartido de src/lib/pngExport.ts (el mismo de la lista
+  // mayorista): pixelRatio acotado a los límites de canvas de iOS/Safari.
   // anchoObjetivo: si se indica, fija el ancho final de la imagen en px (tope).
-  // Por defecto las tres acciones (compartir, copiar, descargar) usan máxima
-  // resolución vía calcPixelRatio. La vía de mejor calidad para WhatsApp es
-  // Compartir (manda el archivo sin recomprimir); Copiar/Descargar sirven el
-  // PNG en alta resolución para otros usos (documentos, email, impresión).
-  const generarPng = async (anchoObjetivo?: number) => {
-    const node = captureRef.current;
-    if (!node) return null;
-
-    // Activar layout de 3 columnas y esperar a que React lo pinte antes de medir.
-    setCapturing(true);
-    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-
-    // Asegurar que las fuentes estén listas antes de capturar: si html-to-image
-    // mide el texto con la fuente aún cargando, la primera imagen puede salir con
-    // métricas erróneas o texto recortado.
-    if (document.fonts?.ready) {
-      await document.fonts.ready;
-    }
-
-    // Esperar a que TODAS las imágenes del nodo terminen (carguen o fallen) antes de
-    // capturar. Sin esto, la primera captura sale incompleta (imágenes aún cargando)
-    // y un artículo sin foto deja la promesa colgada para siempre.
-    await Promise.all(
-      Array.from(node.querySelectorAll('img')).map(
-        (img) =>
-          new Promise<void>((resolve) => {
-            if (img.complete) return resolve();
-            const done = () => {
-              img.removeEventListener('load', done);
-              img.removeEventListener('error', done);
-              resolve();
-            };
-            img.addEventListener('load', done);
-            img.addEventListener('error', done);
-            // Tope de seguridad: si una imagen nunca responde, no bloquear la captura.
-            setTimeout(done, 4000);
-          })
-      )
-    );
-
-    // En modo oscuro la imagen se exporta con fondo negro full; en modo claro se
-    // respeta el fondo real del modal.
-    const isDark = document.documentElement.classList.contains('dark');
-    const bg = isDark ? '#000000' : (getComputedStyle(node).backgroundColor || '#ffffff');
-
-    // --- Ajustes de tamaño sólo durante la captura ---
-    // Guardamos los estilos inline que tocamos para restaurarlos exactamente.
-    const prev = {
-      width: node.style.width,
-      boxSizing: node.style.boxSizing,
-      backgroundColor: node.style.backgroundColor,
-    };
-    // Fondo negro full en la imagen exportada.
-    node.style.backgroundColor = bg;
-    // En oscuro, forzar la variable --card a negro para que las tarjetas (bg-card)
-    // también queden negras y no marrón oscuro. Se restaura al terminar.
-    const prevCardVar = node.style.getPropertyValue('--card');
-    if (isDark) node.style.setProperty('--card', '0 0% 0%');
-    const basePadLeft = parseFloat(getComputedStyle(node).paddingLeft) || 0;
-    const basePadRight = parseFloat(getComputedStyle(node).paddingRight) || 0;
-
-    // El contenido se renderiza al ancho fijo (abarca todo el ancho, sin estirar
-    // filas ni dejar márgenes). El alto queda automático según la cantidad de
-    // objetos: no agregamos relleno vertical, así no hay franjas en blanco.
-    node.style.boxSizing = 'border-box';
-    node.style.width = `${CONTENT_WIDTH + basePadLeft + basePadRight}px`;
-
-    // Forzar reflujo y medir el ancho final ya aplicado.
-    const finalWidth = node.getBoundingClientRect().width || 1;
-
-    const pixelRatio = anchoObjetivo
-      ? Math.min(calcPixelRatio(node), anchoObjetivo / finalWidth)
-      : calcPixelRatio(node);
-
-    try {
-      // Sin cacheBust para reutilizar la caché del navegador en vez de
-      // re-descargar las imágenes desde la API.
-      return await toBlob(node, {
-        pixelRatio,
-        backgroundColor: bg,
-      });
-    } finally {
-      // Restaurar siempre los estilos para no afectar la vista en pantalla.
-      node.style.width = prev.width;
-      node.style.boxSizing = prev.boxSizing;
-      node.style.backgroundColor = prev.backgroundColor;
-      if (isDark) {
-        if (prevCardVar) node.style.setProperty('--card', prevCardVar);
-        else node.style.removeProperty('--card');
-      }
-      setCapturing(false);
-    }
-  };
+  const generarPng = (anchoObjetivo?: number) =>
+    capturarNodoPng(captureRef.current, {
+      contentWidth: CONTENT_WIDTH,
+      anchoObjetivo,
+      onAntes: () => setCapturing(true),
+      onDespues: () => setCapturing(false),
+    });
 
   const handleDownload = async () => {
     setDownloading(true);
     try {
       const png = await generarPng();
       if (!png) return;
-      const url = URL.createObjectURL(png);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `cotizacion-lubrimec-${Date.now()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      descargarBlob(png, `cotizacion-lubrimec-${Date.now()}.png`);
     } catch (e) {
       console.error('Error generando PNG:', e);
+      toast.error('No se pudo generar la imagen', { description: 'Intentá de nuevo.' });
     } finally {
       setDownloading(false);
     }
@@ -353,6 +240,38 @@ export default function QuotationModal({
       }
     } finally {
       setCopying(false);
+    }
+  };
+
+  const handleShare = async () => {
+    setSharing(true);
+    let png: Blob | null = null;
+    try {
+      png = await generarPng();
+      if (!png) return;
+      const nombre = `cotizacion-lubrimec-${Date.now()}.png`;
+      const file = new File([png], nombre, { type: 'image/png' });
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Cotización Lubrimec' });
+      } else {
+        // Escritorio u otros navegadores sin "compartir archivos": se descarga la imagen.
+        descargarBlob(png, nombre);
+        toast.info('Tu navegador no permite compartir la imagen', { description: 'Se descargó para que la adjuntes.' });
+      }
+    } catch (e) {
+      // El cliente cerró el panel de compartir: no es un error.
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+      console.error('Error compartiendo imagen:', e);
+      // Safari/iOS rechaza share() si pasó mucho tiempo desde el toque (la captura tarda):
+      // con la imagen ya generada, se descarga en vez de dejar al cliente sin resultado.
+      if (png) {
+        descargarBlob(png, `cotizacion-lubrimec-${Date.now()}.png`);
+        toast.info('No se pudo abrir el panel para compartir', { description: 'Se descargó la imagen.' });
+      } else {
+        toast.error('No se pudo generar la imagen', { description: 'Intentá de nuevo.' });
+      }
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -412,26 +331,61 @@ export default function QuotationModal({
     year: 'numeric',
   }).format(new Date());
 
+  // Mensaje de WhatsApp con lo que ve el cliente: vehículo, productos con cantidad y
+  // precio (con el descuento aplicado) y total.
+  const cantidadTexto = (id: number) => {
+    const unidad = apiData?.resultado.aceites.find((x) => x.id === id)?.unidad;
+    return unidad === 'GAL' ? `${cantidadGalones || '1'} gal` : `${cantidadLitros || '4'} L`;
+  };
+  const lineasWsp: string[] = [
+    `Hola, quiero pedir estos productos de mi cotización${data?.modelo ? ` para ${data.modelo}` : ''}:`,
+  ];
+  if (data?.viscosidad) lineasWsp.push(`Viscosidad: ${data.viscosidad}`);
+  lineasWsp.push('', aceites.length === 1 ? 'Aceite:' : 'Opciones de aceite:');
+  let totalUnico: number | undefined;
+  for (const a of aceites) {
+    const p = aceitePrecios.get(a.id);
+    const bruto = 'precioBruto' in a ? a.precioBruto ?? undefined : undefined;
+    const desc = p?.desc ?? (bruto != null ? conDesc(bruto) : undefined);
+    const totalDesc = p?.totalDesc ?? (bruto != null ? conDesc(bruto) + filtrosDescSum : undefined);
+    lineasWsp.push(`• ${a.nombre} - ${cantidadTexto(a.id)}${desc != null && desc > 0 ? ` - ${fmt(desc)}` : ''}`);
+    if (filtrosList.length > 0 && totalDesc != null && totalDesc > 0) {
+      lineasWsp.push(`  Total con filtros: ${fmt(totalDesc)}`);
+    }
+    if (aceites.length === 1) totalUnico = totalDesc;
+  }
+  if (filtrosList.length > 0) {
+    lineasWsp.push('', filtrosList.length === 1 ? 'Filtro:' : 'Filtros:');
+    for (const { tipo, filtro } of filtrosList) {
+      lineasWsp.push(`• ${tipo}: ${filtro!.nombre} - 1 u. - ${fmt(conDesc(filtro!.precio))}`);
+    }
+  }
+  if (pct > 0) lineasWsp.push('', `Precios con ${pct}% de descuento.`);
+  lineasWsp.push(
+    totalUnico != null && totalUnico > 0
+      ? `Total: ${fmt(totalUnico)}`
+      : 'Te confirmo cuál de las opciones quiero.'
+  );
+  const urlWhatsApp = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lineasWsp.join('\n'))}`;
+  const ocupado = downloading || copying || sharing;
+
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.2 }}
-          className="w-full max-w-3xl rounded-2xl border border-border bg-card shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
-        >
+    <Dialog open={isOpen} onOpenChange={(abierto) => { if (!abierto) onClose(); }}>
+      {/* Radix aporta rol de diálogo, foco atrapado y cierre con Escape. Se oculta su botón X (16px)
+          y se usa el del encabezado, de 44px. */}
+      <DialogContent className="block w-[calc(100%-2rem)] max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-2xl sm:rounded-2xl [&>button]:hidden">
           {/* Header */}
           <div className="sticky top-0 z-10 flex items-center justify-center border-b border-border bg-card/95 backdrop-blur px-6 py-4">
-            <h2 className="text-xl font-bold text-foreground">Cotización</h2>
-            <button
-              onClick={onClose}
-              className="absolute right-6 p-1.5 rounded-lg hover:bg-secondary transition"
+            <DialogTitle className="text-xl font-bold leading-normal text-foreground">Cotización</DialogTitle>
+            <DialogDescription className="sr-only">
+              Presupuesto de aceite y filtros. Podés pedirlo por WhatsApp, compartir la imagen, descargarla o copiarla.
+            </DialogDescription>
+            <DialogClose
+              className="absolute right-3 inline-flex h-11 w-11 items-center justify-center rounded-lg transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               aria-label="Cerrar"
             >
               <X className="w-5 h-5" />
-            </button>
+            </DialogClose>
           </div>
 
           <div ref={captureRef} className="px-4 pt-3 pb-3 space-y-4 bg-card">
@@ -462,14 +416,14 @@ export default function QuotationModal({
                     {data.valoracion_marca != null && (
                       <span className="inline-flex gap-px leading-none" aria-label={`${data.valoracion_marca} de 5 estrellas`}>
                         {Array.from({ length: 5 }, (_, i) => (
-                          <span key={i} style={{ fontSize: capturing ? '22px' : '13px' }} className={i < data.valoracion_marca! ? 'text-yellow-400' : 'text-gray-300 dark:text-white/20'}>★</span>
+                          <span key={i} style={{ fontSize: capturing ? '22px' : '13px' }} className={i < data.valoracion_marca! ? 'text-warning' : 'text-muted-foreground/40'}>★</span>
                         ))}
                       </span>
                     )}
                   </div>
                 )}
                 {pct > 0 && (
-                  <p className={`text-emerald-600 dark:text-emerald-400 font-semibold ${capturing ? 'text-2xl mt-1' : 'text-sm'}`}>
+                  <p className={`text-success font-semibold ${capturing ? 'text-2xl mt-1' : 'text-sm'}`}>
                     Promoción aplicada: {pct}% OFF
                   </p>
                 )}
@@ -499,7 +453,7 @@ export default function QuotationModal({
                             </div>
                           </div>
                           <div className="flex-1 min-w-0 py-4 pr-3 flex flex-col justify-center gap-1">
-                            <span className="text-sm font-bold uppercase tracking-widest text-primary">
+                            <span className="text-sm font-bold uppercase tracking-widest text-primary-text">
                               {tipo}
                             </span>
                             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Marca</span>
@@ -521,7 +475,7 @@ export default function QuotationModal({
                               {fmt(filtroDesc ?? filtro!.precio)}
                             </span>
                             {filtroDesc != null && filtroDesc < filtro!.precio && (
-                              <span className="mt-1 inline-block rounded-full bg-emerald-500 px-3 py-1 text-sm font-bold text-white">
+                              <span className="mt-1 inline-block rounded-full bg-success px-3 py-1 text-sm font-bold text-success-foreground">
                                 Ahorrás {fmt(filtro!.precio - filtroDesc)}
                               </span>
                             )}
@@ -540,7 +494,7 @@ export default function QuotationModal({
                           <ProductImage src={filtroImg} alt={filtro!.nombre} />
                         </div>
                         <div className="min-w-0 leading-tight">
-                          <p className="font-semibold uppercase tracking-wide text-primary text-[10px]">
+                          <p className="font-semibold uppercase tracking-wide text-primary-text text-[10px]">
                             {tipo}
                           </p>
                           <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Marca</p>
@@ -622,13 +576,13 @@ export default function QuotationModal({
                                 Total aceite + filtros
                               </span>
                               {totalLista != null && totalDesc != null && totalDesc < totalLista && (
-                                <span className="text-base text-primary-foreground/60 line-through">{fmt(totalLista)}</span>
+                                <span className="text-base text-primary-foreground/80 line-through">{fmt(totalLista)}</span>
                               )}
                               <span className="text-4xl font-extrabold text-primary-foreground leading-none">
                                 {fmt(totalDesc ?? totalLista!)}
                               </span>
                               {ahorroTotal > 0 && (
-                                <span className="mt-1 inline-block rounded-full bg-white/20 px-3 py-1 text-sm font-bold text-primary-foreground">
+                                <span className="mt-1 inline-block rounded-full bg-primary-foreground/15 px-3 py-1 text-sm font-bold text-primary-foreground">
                                   Ahorrás {fmt(ahorroTotal)}
                                 </span>
                               )}
@@ -670,7 +624,7 @@ export default function QuotationModal({
                           <div className="leading-tight">
                             {tieneTotal ? (
                               <div className="rounded-xl bg-primary px-3 py-2 text-right">
-                                <p className="font-bold uppercase tracking-wide text-primary-foreground/70 text-[10px] mb-0.5">
+                                <p className="font-bold uppercase tracking-wide text-primary-foreground/80 text-[10px] mb-0.5">
                                   Total aceite + filtros
                                 </p>
                                 <PriceBlock lista={totalLista} desc={totalDesc} size="lg" align="right" inverted />
@@ -689,12 +643,12 @@ export default function QuotationModal({
 
             {/* Llamado a la acción */}
             <div className={`rounded-xl bg-primary/10 border border-primary/30 text-center ${capturing ? 'py-6 px-8' : 'py-3 px-4'}`}>
-              <p className={`font-bold text-primary leading-snug ${capturing ? 'text-2xl' : 'text-sm'}`}>
-                Elegí el aceite que preferís y agendá tu cambio.
+              <p className={`font-bold text-primary-text leading-snug ${capturing ? 'text-2xl' : 'text-sm'}`}>
+                Elegí el aceite que preferís y pedilo por WhatsApp.
               </p>
               <p className={`text-muted-foreground mt-1 ${capturing ? 'text-lg' : 'text-xs'}`}>
-                Consultá disponibilidad o agendá tu cambio por WhatsApp{' '}
-                <span className="font-semibold text-foreground">0974 759 037</span>
+                Consultá disponibilidad por WhatsApp{' '}
+                <span className="font-semibold text-foreground">{TELEFONO}</span>
               </p>
             </div>
 
@@ -709,39 +663,57 @@ export default function QuotationModal({
               <p className="text-[11px] text-muted-foreground">
                 Sujeto a disponibilidad de stock.
               </p>
-              <p className={`font-bold text-primary pt-1 ${capturing ? 'text-lg' : 'text-xs'}`}>
+              <p className={`font-bold text-primary-text pt-1 ${capturing ? 'text-lg' : 'text-xs'}`}>
                 Visitá nuestro sitio web www.lubrimec.shop
               </p>
             </div>
           </div>
 
-          {/* Acciones */}
-          <div className="sticky bottom-0 flex gap-2 sm:gap-3 border-t border-border bg-card/95 backdrop-blur px-3 py-3 sm:px-6 sm:py-4">
-            <button
-              onClick={handleDownload}
-              disabled={downloading || copying}
-              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm sm:text-base hover:bg-primary/90 transition disabled:opacity-50"
+          {/* Acciones: cierre por WhatsApp arriba; imagen (compartir, descargar, copiar) como secundarias */}
+          <div className="sticky bottom-0 space-y-2 border-t border-border bg-card/95 backdrop-blur px-3 py-3 sm:px-6 sm:py-4">
+            <a
+              href={urlWhatsApp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-whatsapp px-4 py-3 text-sm font-bold text-whatsapp-foreground transition hover:bg-whatsapp/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:text-base"
             >
-              {downloading ? <Loader2 className="w-5 h-5 shrink-0 animate-spin" /> : <Download className="w-5 h-5 shrink-0" />}
-              <span className="truncate">Descargar</span>
-            </button>
-            <button
-              onClick={handleCopy}
-              disabled={downloading || copying}
-              className="flex-1 min-w-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-3 rounded-xl border-2 border-border text-foreground font-semibold text-sm sm:text-base hover:bg-secondary transition disabled:opacity-50"
-            >
-              {copying ? (
-                <Loader2 className="w-5 h-5 shrink-0 animate-spin" />
-              ) : copied ? (
-                <Check className="w-5 h-5 shrink-0 text-emerald-500" />
-              ) : (
-                <Copy className="w-5 h-5 shrink-0" />
-              )}
-              <span className="truncate">{copied ? 'Copiado' : 'Copiar'}</span>
-            </button>
+              <MessageCircle className="w-5 h-5 shrink-0" />
+              Pedí estos productos por WhatsApp
+            </a>
+            <div className="flex gap-2 sm:gap-3">
+              <button
+                onClick={handleShare}
+                disabled={ocupado}
+                className="flex min-h-11 flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 border-border px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 sm:gap-2 sm:px-4"
+              >
+                {sharing ? <Loader2 className="w-5 h-5 shrink-0 animate-spin" /> : <Share2 className="w-5 h-5 shrink-0" />}
+                <span className="truncate">Compartir<span className="hidden sm:inline"> imagen</span></span>
+              </button>
+              <button
+                onClick={handleDownload}
+                disabled={ocupado}
+                className="flex min-h-11 flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 border-border px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 sm:gap-2 sm:px-4"
+              >
+                {downloading ? <Loader2 className="w-5 h-5 shrink-0 animate-spin" /> : <Download className="w-5 h-5 shrink-0" />}
+                <span className="truncate">Descargar</span>
+              </button>
+              <button
+                onClick={handleCopy}
+                disabled={ocupado}
+                className="flex min-h-11 flex-1 min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 border-border px-2 py-2 text-sm font-semibold text-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 sm:gap-2 sm:px-4"
+              >
+                {copying ? (
+                  <Loader2 className="w-5 h-5 shrink-0 animate-spin" />
+                ) : copied ? (
+                  <Check className="w-5 h-5 shrink-0 text-success" />
+                ) : (
+                  <Copy className="w-5 h-5 shrink-0" />
+                )}
+                <span className="truncate">{copied ? 'Copiado' : 'Copiar'}</span>
+              </button>
+            </div>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+      </DialogContent>
+    </Dialog>
   );
 }

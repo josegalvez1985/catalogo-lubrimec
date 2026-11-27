@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Copy, Check, Loader2, ShoppingCart } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Check, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import ProductPlaceholder from "@/components/ProductPlaceholder";
-import lubrimecLogo from "@/assets/lubrimec-logo.png";
 import { API_BASE } from "@/lib/config";
-import { buildProductCanvas } from "@/lib/productCanvas";
 import { useCart } from "@/hooks/useCart";
 import type { Articulo } from "@/hooks/useArticulos";
 import type { RankBadge } from "@/lib/salesRanking";
@@ -14,6 +12,8 @@ interface Props {
   articulo: Articulo;
   searchQuery?: string;
   rankBadge?: RankBadge;
+  /** Abre el detalle del producto */
+  onOpen?: (articulo: Articulo) => void;
 }
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PY").format(n);
@@ -37,14 +37,12 @@ function HighlightText({ text, query }: { text: string; query?: string }) {
   );
 }
 
-const ArticleCard: React.FC<Props> = ({ articulo, searchQuery, rankBadge }) => {
+const ArticleCard: React.FC<Props> = ({ articulo, searchQuery, rankBadge, onOpen }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [copying, setCopying] = useState(false);
-  const [added, setAdded] = useState(false);
   const { addItem, getCantidad } = useCart();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const node = cardRef.current;
@@ -79,65 +77,41 @@ const ArticleCard: React.FC<Props> = ({ articulo, searchQuery, rankBadge }) => {
     ? Math.round((1 - articulo.precio! / articulo.precioLista!) * 100)
     : 0;
 
-  const handleCopy = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (copying) return;
-    setCopying(true);
-    try {
-      // Sin foto real, la imagen compartida lleva el logo (no el ícono de categoría)
-      const blob = await buildProductCanvas(showImage ? imgUrl : lubrimecLogo, articulo, rankBadge);
-
-      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        setCopied(true);
-      } else {
-        throw new Error("Clipboard API no disponible (requiere HTTPS)");
-      }
-    } catch (err) {
-      console.error(err);
-      try {
-        const text = [
-          articulo.descripcion_articulo,
-          articulo.precio != null ? `Gs. ${fmt(articulo.precio)}` : "",
-          tieneStock ? `${stock} en stock` : "Sin stock",
-        ].filter(Boolean).join(" — ");
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-      } catch {
-        toast.error("No se pudo copiar", { description: "Revisá que la conexión sea segura (HTTPS)." });
-      }
-    } finally {
-      setCopying(false);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const handleAdd = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleAdd = () => {
     if (!puedeAgregar) return;
     addItem(articulo, 1);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1500);
+    toast.success("Agregado al carrito", {
+      description: articulo.descripcion_articulo,
+      duration: 4000,
+      action: { label: "Ver carrito", onClick: () => navigate("/carrito") },
+    });
   };
 
-  const addTooltip = added
-    ? "¡Agregado!"
-    : !tieneStock
-      ? "Sin stock — consultá por WhatsApp"
-      : limiteAlcanzado
-        ? "Ya tenés todo el stock disponible en el carrito"
-        : enCarrito > 0
-          ? "Agregar otro"
-          : "Agregar al carrito";
+  const addLabel = !tieneStock
+    ? "Sin stock"
+    : enCarrito > 0
+      ? `En el carrito (${enCarrito})`
+      : "Agregar";
+
+  const addAria = !tieneStock
+    ? `${articulo.descripcion_articulo}: sin stock`
+    : limiteAlcanzado
+      ? `${articulo.descripcion_articulo}: ya tenés todo el stock disponible en el carrito (${enCarrito})`
+      : enCarrito > 0
+        ? `Agregar otro ${articulo.descripcion_articulo}. Ya tenés ${enCarrito} en el carrito`
+        : `Agregar ${articulo.descripcion_articulo} al carrito`;
 
   return (
-    <div ref={cardRef} className="bg-card border border-border rounded-xl p-4 shadow-sm hover:shadow-lg hover:border-primary/30 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200">
+    <div
+      ref={cardRef}
+      className="relative flex h-full flex-col bg-card border border-border rounded-xl p-3 sm:p-4 shadow-sm hover:shadow-lg hover:border-primary/30 md:hover:scale-[1.02] transition-shadow md:transition-all duration-200"
+    >
       <div className="relative w-full aspect-square bg-white rounded-md mb-3 flex items-center justify-center overflow-hidden">
         {showImage ? (
           isVisible && (
             <img
               src={imgUrl}
-              alt={articulo.descripcion_articulo}
+              alt=""
               className="max-w-full max-h-full object-contain"
               loading="lazy"
               onError={() => setHasError(true)}
@@ -173,80 +147,69 @@ const ArticleCard: React.FC<Props> = ({ articulo, searchQuery, rankBadge }) => {
           </span>
         )}
       </div>
-      <h3 className="text-sm font-medium text-foreground leading-snug line-clamp-2 font-sans">
-        <HighlightText text={articulo.descripcion_articulo} query={searchQuery} />
+
+      {/* El botón del título cubre toda la tarjeta (enlace extendido): un solo control para abrir el detalle */}
+      <h3 className="text-sm font-medium text-foreground leading-snug font-sans">
+        <button
+          type="button"
+          onClick={() => onOpen?.(articulo)}
+          aria-label={`Ver detalles de ${articulo.descripcion_articulo}`}
+          className="text-left line-clamp-2 w-full rounded-xl focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl after:cursor-pointer focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-background"
+        >
+          <HighlightText text={articulo.descripcion_articulo} query={searchQuery} />
+        </button>
       </h3>
-      {articulo.descripcion_marca && (
-        <p className="text-xs text-muted-foreground mt-0.5 truncate">{articulo.descripcion_marca}</p>
+      {(articulo.descripcion_marca || articulo.descripcion_viscosidad) && (
+        <p className="text-xs text-muted-foreground mt-0.5 truncate">
+          {[articulo.descripcion_marca, articulo.descripcion_viscosidad].filter(Boolean).join(" · ")}
+        </p>
       )}
-      <div className="flex items-end justify-between gap-2 mt-2">
-        <div className="min-w-0">
-          {articulo.precio != null && (
-            <>
-              {tieneDescuento && (
-                <div className="flex flex-wrap items-center gap-x-1.5">
-                  <span className="text-xs text-muted-foreground line-through whitespace-nowrap">
-                    Gs. {fmt(articulo.precioLista!)}
-                  </span>
-                  <span className="text-xs font-bold px-1.5 rounded whitespace-nowrap bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
-                    -{pctDescuento}%
-                  </span>
-                </div>
-              )}
-              <p className="text-lg font-bold text-primary">
-                Gs. {fmt(articulo.precio)}
-              </p>
-            </>
-          )}
-          {tieneStock ? (
-            <span className="mt-1 inline-block text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              ✔ {stock} en stock
-            </span>
-          ) : (
-            <span className="mt-1 inline-block text-xs font-semibold text-red-600 dark:text-red-400">
-              Sin stock
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleAdd}
-                aria-label={addTooltip}
-                aria-disabled={!puedeAgregar}
-                className={`p-2 rounded-lg transition-colors ${
-                  !puedeAgregar
-                    ? "bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed"
-                    : enCarrito > 0
-                      ? "bg-primary/15 text-primary hover:bg-primary/25"
-                      : "bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {added ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <ShoppingCart className="w-4 h-4" />}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              <p>{addTooltip}</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={handleCopy}
-                disabled={copying}
-                aria-label="Copiar imagen con precio y stock"
-                className="p-2 rounded-lg bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-              >
-                {copying ? <Loader2 className="w-4 h-4 animate-spin" /> : copied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              <p>{copying ? "Copiando..." : copied ? "¡Copiado!" : "Copiar imagen del producto"}</p>
-            </TooltipContent>
-          </Tooltip>
-        </div>
+
+      <div className="mt-2 min-w-0 flex-1">
+        {articulo.precio != null && (
+          <>
+            {tieneDescuento && (
+              <div className="flex flex-wrap items-center gap-x-1.5">
+                <span className="text-xs text-muted-foreground line-through whitespace-nowrap">
+                  Gs. {fmt(articulo.precioLista!)}
+                </span>
+                <span className="text-xs font-bold px-1.5 rounded whitespace-nowrap bg-promo text-promo-foreground">
+                  -{pctDescuento}%
+                </span>
+              </div>
+            )}
+            <p className="text-base sm:text-lg font-bold text-primary-text">
+              Gs. {fmt(articulo.precio)}
+            </p>
+          </>
+        )}
+        {tieneStock ? (
+          <span className="mt-1 inline-block text-xs font-semibold text-success">
+            ✔ {stock} en stock
+          </span>
+        ) : (
+          <span className="mt-1 inline-block text-xs font-semibold text-destructive">
+            Sin stock
+          </span>
+        )}
       </div>
+
+      <button
+        type="button"
+        onClick={handleAdd}
+        disabled={!puedeAgregar}
+        aria-label={addAria}
+        className={`relative z-10 mt-3 w-full min-h-11 inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-sm font-semibold leading-tight text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed ${
+          !puedeAgregar
+            ? "bg-secondary text-muted-foreground opacity-70"
+            : enCarrito > 0
+              ? "bg-primary/15 text-primary-text hover:bg-primary/25"
+              : "bg-primary text-primary-foreground hover:bg-primary/90"
+        }`}
+      >
+        {enCarrito > 0 ? <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> : <ShoppingCart className="w-4 h-4 shrink-0" aria-hidden="true" />}
+        <span className="min-w-0">{addLabel}</span>
+      </button>
     </div>
   );
 };

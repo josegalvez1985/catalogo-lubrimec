@@ -15,7 +15,7 @@ export default function ThemeToggle({
       onClick={toggle}
       aria-label={isDark ? "Activar modo claro" : "Activar modo oscuro"}
       title={isDark ? "Modo claro" : "Modo oscuro"}
-      className={`relative w-10 h-10 flex items-center justify-center rounded-lg border border-border text-foreground hover:bg-secondary/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${className}`}
+      className={`relative size-11 flex items-center justify-center rounded-lg border border-border text-foreground hover:bg-secondary/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${className}`}
     >
       <AnimatePresence mode="wait" initial={false}>
         {isDark ? (
@@ -27,7 +27,7 @@ export default function ThemeToggle({
             transition={{ duration: 0.2 }}
             className="flex"
           >
-            <Sun className="w-5 h-5 text-amber-400" />
+            <Sun className="w-5 h-5 text-primary" />
           </motion.span>
         ) : (
           <motion.span
@@ -38,7 +38,7 @@ export default function ThemeToggle({
             transition={{ duration: 0.2 }}
             className="flex"
           >
-            <Moon className="w-5 h-5 text-slate-700" />
+            <Moon className="w-5 h-5 text-foreground" />
           </motion.span>
         )}
       </AnimatePresence>

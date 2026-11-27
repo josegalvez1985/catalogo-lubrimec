@@ -27,22 +27,22 @@ const VALUES = [
     icon: Target,
     title: "Misión",
     desc: "Ofrecer lubricantes, filtros y productos automotrices de alta calidad, con atención personalizada y precios justos para todos nuestros clientes en San Lorenzo y alrededores.",
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-400/10",
+    color: "text-primary-text",
+    bg: "bg-primary/10",
   },
   {
     icon: Eye,
     title: "Visión",
     desc: "Ser el lubricentro de referencia en Paraguay, reconocido por la calidad de sus productos, el compromiso con el cliente y la facilidad para comprar.",
-    color: "text-sky-600 dark:text-sky-400",
-    bg: "bg-sky-400/10",
+    color: "text-foreground",
+    bg: "bg-muted",
   },
   {
     icon: Heart,
     title: "Valores",
     desc: "Honestidad, calidad, compromiso y trato cercano. Te ayudamos a elegir el producto correcto para tu vehículo, porque entendemos que tu auto es parte importante de tu día a día.",
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-400/10",
+    color: "text-success",
+    bg: "bg-success/10",
   },
 ];
 
@@ -73,7 +73,7 @@ export default function Nosotros() {
             variants={fadeUp}
             initial="hidden"
             animate="visible"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-widest mb-4"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary-text text-xs font-semibold uppercase tracking-widest mb-4"
           >
             <Sparkles className="w-3.5 h-3.5" />
             Nosotros
@@ -109,7 +109,7 @@ export default function Nosotros() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">Nuestra historia</p>
+            <p className="text-sm font-semibold text-primary-text uppercase tracking-widest mb-2">Nuestra historia</p>
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               CALIDAD Y CONFIANZA PARA TU AUTO
             </h2>
@@ -157,7 +157,7 @@ export default function Nosotros() {
               custom={i}
               className="text-center"
             >
-              <p className="text-4xl md:text-5xl font-bold text-primary mb-1" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+              <p className="text-4xl md:text-5xl font-bold text-primary-text mb-1" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
                 {stat.value}
               </p>
               <p className="text-xs md:text-sm text-muted-foreground uppercase tracking-wider">{stat.label}</p>
@@ -176,7 +176,7 @@ export default function Nosotros() {
             viewport={{ once: true }}
             className="text-center mb-12"
           >
-            <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">Lo que nos define</p>
+            <p className="text-sm font-semibold text-primary-text uppercase tracking-widest mb-2">Lo que nos define</p>
             <h2 className="text-3xl md:text-4xl font-bold text-foreground" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
               MISIÓN, VISIÓN Y VALORES
             </h2>
@@ -215,7 +215,7 @@ export default function Nosotros() {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold uppercase tracking-widest mb-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 border border-success/20 text-success text-xs font-semibold uppercase tracking-widest mb-3">
               <Award className="w-3.5 h-3.5" />
               ¿Por qué elegirnos?
             </div>
@@ -245,7 +245,7 @@ export default function Nosotros() {
           >
             {REASONS.map((reason) => (
               <li key={reason} className="flex items-start gap-3 px-4 py-3 rounded-xl bg-background border border-border">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
                 <span className="text-sm text-foreground">{reason}</span>
               </li>
             ))}
@@ -263,7 +263,7 @@ export default function Nosotros() {
             viewport={{ once: true }}
             className="text-center mb-12"
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-widest mb-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary-text text-xs font-semibold uppercase tracking-widest mb-3">
               <Users className="w-3.5 h-3.5" />
               Nuestro equipo
             </div>

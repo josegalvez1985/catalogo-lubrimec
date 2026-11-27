@@ -8,6 +8,7 @@ export interface CartItem {
   descripcion_rubro?: string | null;
   tiene_imagen?: number;
   precio: number | null;
+  precioLista?: number | null;
   stock?: number | null;
   cantidad: number;
 }
@@ -20,7 +21,8 @@ interface CartContextValue {
   removeItem: (id_articulo: number) => void;
   setCantidad: (id_articulo: number, cantidad: number) => void;
   clear: () => void;
-  restore: (items: CartItem[]) => void;
+  restore: (items: CartItem[] | ((prev: CartItem[]) => CartItem[])) => void;
+  updatePrecios: (cambios: Array<{ id_articulo: number; precio: number | null; precioLista: number | null }>) => void;
   isInCart: (id_articulo: number) => boolean;
   getCantidad: (id_articulo: number) => number;
 }
@@ -62,6 +64,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             ? {
                 ...i,
                 stock: articulo.stock ?? i.stock,
+                precio: articulo.precio ?? i.precio,
+                precioLista: articulo.precioLista ?? i.precioLista,
                 cantidad: Math.min(i.cantidad + cantidad, Math.max(max, i.cantidad)),
               }
             : i
@@ -77,6 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           descripcion_rubro: articulo.descripcion_rubro ?? null,
           tiene_imagen: articulo.tiene_imagen,
           precio: articulo.precio ?? null,
+          precioLista: articulo.precioLista ?? null,
           stock: articulo.stock ?? null,
           cantidad: Math.min(cantidad, max),
         },
@@ -104,7 +109,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = () => setItems([]);
 
-  const restore = (saved: CartItem[]) => setItems(saved);
+  const restore: CartContextValue["restore"] = (saved) => setItems(saved);
+
+  const updatePrecios: CartContextValue["updatePrecios"] = (cambios) => {
+    const porId = new Map(cambios.map((c) => [c.id_articulo, c]));
+    setItems((prev) =>
+      prev.map((i) => {
+        const c = porId.get(i.id_articulo);
+        return c ? { ...i, precio: c.precio, precioLista: c.precioLista } : i;
+      })
+    );
+  };
 
   const totalItems = useMemo(() => items.reduce((s, i) => s + i.cantidad, 0), [items]);
   const totalPrecio = useMemo(
@@ -121,6 +136,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCantidad,
     clear,
     restore,
+    updatePrecios,
     isInCart: (id) => items.some((i) => i.id_articulo === id),
     getCantidad: (id) => items.find((i) => i.id_articulo === id)?.cantidad ?? 0,
   };

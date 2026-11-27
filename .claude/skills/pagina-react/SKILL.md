@@ -57,7 +57,8 @@ Tomar como referencia `src/pages/Catalogo.tsx`:
 5. **Sin stock / stock insuficiente** cuando aplica (carrito no deja pasar del stock; mayorista sí, con aviso).
 
 ## 4. Estilo
-- Clases de Tailwind con tokens: `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary text-primary-foreground`, `border-border`. Nada de colores fijos (`#fff`, `bg-white`) que rompan el modo oscuro.
+- Clases de Tailwind con tokens: `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-primary text-primary-foreground`, `border-border`; ámbar como texto con `text-primary-text`, WhatsApp con `bg-whatsapp text-whatsapp-foreground`, estados con `success` / `warning` / `promo`. Nada de colores fijos (`#fff`, `bg-white`, `green-500`) que rompan el modo oscuro o el contraste AA.
+- Accesibilidad: objetivos táctiles ≥ 44px (`size-11` / `min-h-11`), foco `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`, `label` en cada campo, modales con `Dialog`/`Sheet` de shadcn, error distinto de vacío (con "Reintentar").
 - Mobile-first (`grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4`); en móvil, paneles laterales como `Sheet`/`Drawer`.
 - Precios: `new Intl.NumberFormat("es-PY")` con `Gs.`; si hay descuento, mostrar precio de lista y precio web.
 - Imágenes exportables: `src/lib/pngExport.ts`; imágenes de producto: `src/lib/imageCache.ts`.

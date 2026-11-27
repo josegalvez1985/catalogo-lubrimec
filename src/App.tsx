@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SeoMeta from "@/components/SeoMeta";
@@ -18,7 +19,7 @@ import Contacto from "./pages/Contacto";
 import Carrito from "./pages/Carrito";
 import Mayorista from "./pages/Mayorista";
 import NotFound from "./pages/NotFound";
-import { CartProvider } from "@/hooks/useCart";
+import { CartProvider, useCart } from "@/hooks/useCart";
 import { ListaMayoristaProvider } from "@/hooks/useListaMayorista";
 
 // Caché de 5 min: evita refetch en cada navegación/foco. Un producto nuevo
@@ -48,9 +49,13 @@ function Layout() {
   // La foto de fondo solo va en la Home: en catálogo, cotizador, carrito y
   // mayorista un fondo liso mejora la lectura y hace el scroll más liviano.
   const showHeroBackground = pathname === "/";
+  const { items } = useCart();
+  const conBarraCarrito = pathname === "/carrito" && items.length > 0;
 
   return (
-    <div className="relative flex flex-col min-h-screen">
+    // En /carrito el celular tiene una barra fija abajo (≈69px + zona segura del iPhone):
+    // este espacio evita que tape el final del Footer.
+    <div className={`relative flex flex-col min-h-screen ${conBarraCarrito ? "pb-24 md:pb-0" : ""}`}>
       {showHeroBackground && (
         <div className="fixed inset-0 -z-10 overflow-hidden">
           <img
@@ -96,11 +101,13 @@ const App = () => (
       <BrowserRouter>
         <ScrollToTop />
         <SeoMeta />
-        <CartProvider>
-          <ListaMayoristaProvider>
-            <Layout />
-          </ListaMayoristaProvider>
-        </CartProvider>
+        <MotionConfig reducedMotion="user">
+          <CartProvider>
+            <ListaMayoristaProvider>
+              <Layout />
+            </ListaMayoristaProvider>
+          </CartProvider>
+        </MotionConfig>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
