@@ -94,7 +94,8 @@ sql/                             # Scripts de Oracle (SQL Workshop > SQL Scripts
 └── catalogo-publico.sql         # Endpoint catalogopublico y tabla PW_CATALOGO_CONFIG
 
 scripts/                         # Node sin dependencias, se corre a mano desde la red del negocio
-└── bajar-imagenes.mjs           # Baja fotos a public/img/ y genera public/catalogo.json
+├── bajar-imagenes.mjs           # Baja fotos a public/img/ y genera public/catalogo.json
+└── bajar-faltantes.mjs          # Corre el anterior en tandas de 50 hasta completar el catálogo
 
 public/                          # Estáticos: Vite los copia a dist/ sin configuración
 ├── catalogo.json                # Foto del catálogo para herramientas externas (no se actualiza sola)
@@ -331,26 +332,51 @@ Oracle es solo la fuente: el script la consulta desde la red del negocio y guard
 - Todos los productos del arreglo ya tienen existencia confirmada. Para la imagen usar `imagen_publicable`; si apunta al logo, el catálogo todavía no tiene una foto propia descargada para ese artículo.
 - Excluir los IDs del historial antes de asignar productos a los slots de 17:00 y 20:00. No repetir IDs; si no quedan candidatos válidos, dejar los slots vacíos e informar que no hay productos nuevos.
 
-**Cómo se regenera**
+**Cómo se regenera: qué correr según qué cambió**
 
-Desde la raíz del repo, en la red del negocio (Node, sin dependencias):
+Todo esto se corre **desde la red del negocio** (ORDS responde 403, o nada, a clientes remotos) y desde la raíz del repo. Node, sin dependencias.
 
-```sh
-node scripts/bajar-imagenes.mjs 197 216 390 601 1148 --catalogo 2000
-```
+| Qué cambió en Oracle | Comando | Baja fotos |
+|---|---|---|
+| **Precio, nombre, stock**, o entró/salió un producto | `node scripts/bajar-imagenes.mjs --catalogo 2000` | No |
+| **Hay artículos nuevos sin foto** local | `node scripts/bajar-faltantes.mjs` | Sí, las que falten |
+| **Cambió la foto** de un producto | `node scripts/bajar-imagenes.mjs 197 1024 --catalogo 2000` | Solo esos ids |
+| **Refrescar todas** las fotos | `node scripts/bajar-faltantes.mjs --todas` | Las 400+ |
+
+El caso frecuente es el primero y es el más barato: **precio y nombre no requieren bajar ninguna foto**, solo regenerar el JSON.
+
+Opciones de `bajar-imagenes.mjs`:
 
 | Opción | Qué hace |
 |--------|----------|
-| `ids...` | Baja esas fotos a `public/img/{id}.{ext}` (la extensión sale del Content-Type). Tope de 50 por tanda; avisa si una pasa 300 KB |
+| `ids...` | Baja esas fotos a `public/img/{id}.{ext}` (la extensión sale del Content-Type). Tope de 50 por tanda; avisa si una pasa 300 KB. Sobrescribe, y si la foto cambió de formato borra la versión vieja |
 | `--azar N` | Baja N fotos de productos al azar |
 | `--catalogo N` | Escribe `public/catalogo.json` con hasta N productos (el endpoint topea en 2000) |
-| `--reset` | Vacía `public/img/` antes de bajar |
+| `--reset` | Vacía `public/img/` antes de bajar. **No usarlo**: ver el aviso de abajo |
 
-Después de correrlo: revisar la consola (productos con existencia y fotos propias locales), `git status`, commit y push a `main` (eso publica en producción) y comprobar en `https://www.lubrimec.shop/catalogo.json` que `actualizado` sea de hoy.
+Opciones de `bajar-faltantes.mjs` (parte en tandas de 50, reanudable: si se corta, volver a correrlo sigue donde quedó):
+
+| Opción | Qué hace |
+|--------|----------|
+| *(sin opciones)* | Baja solo las fotos que faltan y regenera `catalogo.json` al final |
+| `--tandas N` | Hace N tandas y para, para probar sin bajar cientos |
+| `--todas` | No saltea las que ya están: refresca una foto que cambió en Oracle |
+
+Después de correr cualquiera: revisar la consola, `git status`, `git ls-files public/img` (**tiene que listar los archivos**: si sale vacío los binarios no entraron y las URLs van a dar 404), commit y push a `main` (eso publica en producción). Al terminar el deploy, comprobar que `https://www.lubrimec.shop/catalogo.json` tenga `actualizado` de hoy y que una foto responda 200.
+
+Verificar que el stock llegó al archivo, porque la placa de la publicación lo muestra:
+
+```sh
+node -e "const c=require('./public/catalogo.json');console.log('con stock:',c.productos.filter(p=>typeof p.stock==='number').length,'de',c.productos.length)"
+```
 
 **Atención: `catalogo.json` es una foto, no un espejo.** No se actualiza solo. Si cambia un precio, entra o sale un producto o un stock llega a cero, el archivo sigue igual hasta volver a correr el script y pushear. Regenerarlo **antes de cada tanda de publicaciones**. Caso real: el id 334 tenía stock 0 y estaba por programarse una publicación.
 
-El script detecta las fotos que ya existen en `public/img/`, aunque no se vuelvan a pasar como argumentos. Los objetos de `productos` contienen solo los campos indicados arriba; la existencia se expresa porque el script excluye los artículos sin stock, no con un campo adicional. Si no hay foto propia local, `imagen_publicable` apunta al logo de respaldo.
+**`public/img/` es acumulativo: nunca correr `--reset`.** Una publicación ya programada apunta a `https://www.lubrimec.shop/img/{id}.{ext}`; si esa foto se borra, la publicación queda sin imagen. Las fotos se agregan, no se reemplazan en tanda.
+
+**Las fotos pesan en git para siempre.** Medido sobre una tanda real: promedio 337 KB, máximo 2,5 MB, 15 de 50 pasan los 300 KB. Las 425 son ~140 MB de repo. Subir la misma foto dos veces guarda las dos versiones y no se deshace sin reescribir el historial: por eso `--todas` se usa con criterio y no por rutina.
+
+El script detecta las fotos que ya existen en `public/img/`, aunque no se vuelvan a pasar como argumentos. Si no hay foto propia local, `imagen_publicable` apunta al logo de respaldo.
 
 **Descuento duplicado.** El 40% está en dos lugares: `DESCUENTO_PORCENTAJE` en `src/lib/config.ts` (lo que ve el cliente) y `PW_CATALOGO_CONFIG` (clave `DESCUENTO`, en Oracle; la vista la lee para `precio_web` y `descuento`). Si se desincronizan, las publicaciones muestran un precio distinto al del sitio. Para cambiarlo, cambiar los dos y correr en SQL Commands:
 
