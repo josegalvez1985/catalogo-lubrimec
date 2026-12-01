@@ -1,0 +1,293 @@
+// Baja imágenes de productos desde ORDS y las deja en public/img/, para que
+// queden publicadas en https://www.lubrimec.shop/img/{id}.{ext} con el
+// próximo deploy.
+//
+// POR QUÉ EXISTE: las URLs de ORDS (paginaweb/articulosimg/{id}) no las puede
+// descargar un cliente remoto — Canva falló 5 de 5 veces, y un sandbox
+// externo da 403. Desde la red del usuario sí funcionan (verificado:
+// HTTP 200, image/png). Así que la descarga se hace acá y las imágenes se
+// sirven después desde el dominio propio, que cualquier herramienta lee.
+//
+// USO:
+//   node scripts/bajar-imagenes.mjs 197 334 176 216 192
+//   node scripts/bajar-imagenes.mjs --azar 5        (5 productos al azar)
+//   node scripts/bajar-imagenes.mjs --azar 5 --reset  (vacía public/img antes)
+//   node scripts/bajar-imagenes.mjs --catalogo 40   (además, public/catalogo.json
+//                                                    con 40 productos al azar)
+//
+// --catalogo N guarda el JSON del catálogo en public/catalogo.json, para que
+// quede en https://www.lubrimec.shop/catalogo.json. Mismo motivo que las
+// imágenes: un artifact o cualquier herramienta remota no puede leer ORDS,
+// pero sí el dominio propio. Reescribe las URLs de imagen a /img/ cuando el
+// archivo de esa imagen está bajado, y las deja apuntando a ORDS si no.
+//
+// Las imágenes de public/img/ son TEMPORALES: son la tanda de la campaña que
+// se está armando, no un espejo del catálogo (hay 500+ productos con foto).
+// El sitio sigue mostrando las imágenes desde ORDS: este script no cambia
+// nada del front.
+
+import { writeFile, mkdir, readdir, unlink } from "node:fs/promises";
+import { join } from "node:path";
+
+// La base de la API y el dominio, como en src/lib/config.ts y
+// src/lib/seo.ts. No se repiten valores del negocio: solo estas dos URLs,
+// que son las mismas que usa el sitio.
+const API_BASE = "https://oracleapex.com/ords";
+const SITIO = "https://www.lubrimec.shop";
+const DIR = "public/img";
+
+// Topes para que la carpeta no crezca sin control ni se publiquen archivos
+// enormes.
+const MAX_IMAGENES = 50;
+const AVISO_KB = 300;
+
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+  "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+const EXT_POR_TIPO = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+const args = process.argv.slice(2);
+const reset = args.includes("--reset");
+
+/** Ids pedidos a mano, o los que devuelva el catálogo con --azar N. */
+async function resolverIds() {
+  const iAzar = args.indexOf("--azar");
+  if (iAzar !== -1) {
+    const n = Number(args[iAzar + 1]);
+    if (!Number.isInteger(n) || n < 1) {
+      throw new Error("--azar necesita un número entero, por ejemplo: --azar 5");
+    }
+    const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=${n}`;
+    const res = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": UA },
+    });
+    if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
+    const data = await res.json();
+    // Solo los que tienen foto: pedir la imagen de uno sin foto da un 404.
+    const conFoto = (data.productos ?? []).filter((p) => p.imagen);
+    if (conFoto.length === 0) throw new Error("Ningún producto de la tanda tiene foto.");
+    return conFoto.map((p) => ({ id: p.id, nombre: p.nombre }));
+  }
+
+  // Los números que son el valor de una opción (--catalogo 40) no son ids.
+  const valoresDeOpcion = new Set();
+  for (const op of ["--catalogo", "--azar"]) {
+    const i = args.indexOf(op);
+    if (i !== -1 && args[i + 1] !== undefined) valoresDeOpcion.add(i + 1);
+  }
+  const ids = args
+    .filter((a, i) => /^\d+$/.test(a) && !valoresDeOpcion.has(i))
+    .map(Number);
+  if (ids.length === 0) {
+    throw new Error(
+      "Pasá los ids de los productos, o --azar N.\n" +
+        "  node scripts/bajar-imagenes.mjs 197 334\n" +
+        "  node scripts/bajar-imagenes.mjs --azar 5"
+    );
+  }
+  return ids.map((id) => ({ id, nombre: null }));
+}
+
+async function vaciarCarpeta() {
+  let archivos = [];
+  try {
+    archivos = await readdir(DIR);
+  } catch {
+    return; // todavía no existe
+  }
+  for (const f of archivos) {
+    if (f === "manifest.json" || /\.(png|jpe?g|webp|gif)$/i.test(f)) {
+      await unlink(join(DIR, f));
+    }
+  }
+  console.log(`Carpeta ${DIR} vaciada.`);
+}
+
+async function bajarUna({ id, nombre }) {
+  const res = await fetch(`${API_BASE}/josegalvez/paginaweb/articulosimg/${id}`, {
+    headers: { Accept: "image/*", "User-Agent": UA },
+  });
+
+  if (!res.ok) {
+    return { id, ok: false, motivo: `HTTP ${res.status}` };
+  }
+
+  // El tipo lo decide la respuesta, no el nombre del archivo: así no se
+  // guarda un .jpg que en realidad es otra cosa.
+  const tipo = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const ext = EXT_POR_TIPO[tipo];
+  if (!ext) {
+    return { id, ok: false, motivo: `no es una imagen (${tipo || "sin tipo"})` };
+  }
+
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length === 0) {
+    return { id, ok: false, motivo: "respuesta vacía" };
+  }
+
+  const archivo = `${id}.${ext}`;
+  await writeFile(join(DIR, archivo), bytes);
+
+  const kb = Math.round(bytes.length / 1024);
+  return {
+    id,
+    ok: true,
+    nombre,
+    archivo,
+    kb,
+    url: `${SITIO}/img/${archivo}`,
+    pesada: kb > AVISO_KB,
+  };
+}
+
+/**
+ * Guarda el catálogo en public/catalogo.json. `bajadas` es el mapa
+ * id -> archivo de las imágenes que quedaron en public/img/, para apuntar
+ * la URL de imagen al dominio propio cuando el archivo existe.
+ */
+async function guardarCatalogo(n, bajadas) {
+  const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=${n}`;
+  const res = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": UA },
+  });
+  if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
+  const data = await res.json();
+
+  // El catálogo viene al azar, así que puede no traer los productos cuyas
+  // imágenes se acaban de bajar. Se los agrega: son los que la herramienta
+  // externa va a poder ilustrar.
+  const recibidos = new Set((data.productos ?? []).map((p) => p.id));
+  const faltantes = [...bajadas.keys()].filter((id) => !recibidos.has(id));
+  if (faltantes.length > 0) {
+    const res2 = await fetch(
+      `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=2000`,
+      { headers: { Accept: "application/json", "User-Agent": UA } }
+    );
+    if (res2.ok) {
+      const todo = await res2.json();
+      const porId = new Map((todo.productos ?? []).map((p) => [p.id, p]));
+      for (const id of faltantes) {
+        const p = porId.get(id);
+        if (p) data.productos.unshift(p); // primero: son los que tienen foto local
+      }
+    }
+  }
+
+  let locales = 0;
+  const productos = (data.productos ?? []).map((p) => {
+    const archivo = bajadas.get(p.id);
+    if (archivo) locales++;
+    return {
+      ...p,
+      // Si la imagen está bajada, la URL del dominio propio (la que una
+      // herramienta externa puede leer). Si no, queda la de ORDS, que solo
+      // funciona desde esta red.
+      imagen: archivo ? `${SITIO}/img/${archivo}` : p.imagen,
+      imagen_local: Boolean(archivo),
+    };
+  });
+
+  const salida = {
+    ...data,
+    nota:
+      "Catálogo para herramientas externas. imagen_local=true apunta a " +
+      "lubrimec.shop/img/ (legible desde cualquier cliente); false apunta a " +
+      "ORDS, que solo responde desde la red del negocio.",
+    productos,
+  };
+
+  await writeFile("public/catalogo.json", JSON.stringify(salida, null, 2) + "\n");
+  return { total: productos.length, locales };
+}
+
+async function main() {
+  const pedidos = await resolverIds();
+
+  if (pedidos.length > MAX_IMAGENES) {
+    throw new Error(
+      `Pediste ${pedidos.length} imágenes y el tope es ${MAX_IMAGENES}. ` +
+        `public/img/ es para la tanda de una campaña, no para el catálogo entero.`
+    );
+  }
+
+  if (reset) await vaciarCarpeta();
+  await mkdir(DIR, { recursive: true });
+
+  console.log(`Bajando ${pedidos.length} imagen(es) a ${DIR}/ ...\n`);
+
+  const hechas = [];
+  const fallidas = [];
+  for (const p of pedidos) {
+    try {
+      const r = await bajarUna(p);
+      if (r.ok) {
+        hechas.push(r);
+        console.log(`  OK   ${r.archivo.padEnd(14)} ${String(r.kb).padStart(4)} KB${r.pesada ? "  (pesada)" : ""}`);
+      } else {
+        fallidas.push(r);
+        console.log(`  ---  id ${p.id}: ${r.motivo}`);
+      }
+    } catch (e) {
+      fallidas.push({ id: p.id, ok: false, motivo: e.message });
+      console.log(`  ---  id ${p.id}: ${e.message}`);
+    }
+  }
+
+  if (hechas.length > 0) {
+    await writeFile(
+      join(DIR, "manifest.json"),
+      JSON.stringify(
+        {
+          generado: new Date().toISOString(),
+          nota: "Tanda temporal para herramientas externas (Canva). El sitio usa las imágenes de ORDS.",
+          imagenes: hechas.map(({ id, archivo, url, nombre, kb }) => ({ id, archivo, url, nombre, kb })),
+        },
+        null,
+        2
+      ) + "\n"
+    );
+  }
+
+  console.log(`\n${hechas.length} bajada(s), ${fallidas.length} fallida(s).`);
+
+  if (hechas.length > 0) {
+    console.log("\nURLs públicas (funcionan DESPUÉS del deploy a main):\n");
+    for (const h of hechas) console.log(`  ${h.url}`);
+    const pesadas = hechas.filter((h) => h.pesada);
+    if (pesadas.length > 0) {
+      console.log(
+        `\nAviso: ${pesadas.length} imagen(es) pasan los ${AVISO_KB} KB. ` +
+          `Para redes conviene achicarlas antes de publicarlas.`
+      );
+    }
+    console.log("\nFalta: commit y push a main (eso publica en producción).");
+  }
+
+  const iCat = args.indexOf("--catalogo");
+  if (iCat !== -1) {
+    const n = Number(args[iCat + 1]);
+    if (!Number.isInteger(n) || n < 1) {
+      throw new Error("--catalogo necesita un número entero, por ejemplo: --catalogo 40");
+    }
+    const bajadas = new Map(hechas.map((h) => [h.id, h.archivo]));
+    const r = await guardarCatalogo(n, bajadas);
+    console.log(
+      `\npublic/catalogo.json: ${r.total} producto(s), ${r.locales} con imagen en el dominio propio.`
+    );
+    console.log(`  ${SITIO}/catalogo.json   (después del deploy)`);
+  }
+
+  if (fallidas.length > 0) process.exitCode = 1;
+}
+
+main().catch((e) => {
+  console.error(`\nError: ${e.message}`);
+  process.exitCode = 1;
+});

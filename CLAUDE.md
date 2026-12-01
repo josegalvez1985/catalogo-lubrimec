@@ -1,3 +1,19 @@
+# Cómo trabajar (todos los proyectos)
+
+Van acá además de en `~/.claude/CLAUDE.md` porque el global no se sincroniza entre máquinas: estas viajan con el repo.
+
+**Contexto antes de código.** (1) Leer los archivos relevantes, revisar `git log` y entender la arquitectura antes de escribir; sin contexto suficiente, preguntar, no asumir. (9) Leer solo lo necesario: `offset`/`limit` en vez del archivo entero, y `Read` directo si se sabe la ruta, no `Glob` + `Grep` + `Read`. (4) No releer lo ya leído en la conversación salvo que haya cambiado. (11) Varios archivos independientes, en un solo mensaje. (13) No usar Agent cuando `Grep`/`Read` alcanza: duplica el contexto en un subproceso; es para búsquedas amplias o tareas complejas.
+
+**Cómo escribir.** (2) Respuestas de 1-3 oraciones, sin preámbulo ni resumen final; no repetir lo que dijo el usuario ni explicar lo obvio ni narrar cada línea. (6) Cero adulación: nada de "excelente pregunta" ni "perfecto". (10) No narrar el plan antes de ejecutar: el usuario ve los tool calls. (12) No copiar en la respuesta el código ya editado o creado: se ve en el diff.
+
+**Cómo cambiar código.** (3) `Edit`, nunca `Write` sobre un archivo existente salvo que el cambio sea >80% del archivo; cambiar solo lo necesario, sin "limpiar" alrededor. (7) Lo mínimo que resuelve el problema: sin abstracciones, helpers, tipos ni features que no se pidieron; 3 líneas repetidas > 1 abstracción prematura.
+
+**Al terminar.** (5) Validar antes de declarar hecho: compilar, correr tests o verificar; nunca "listo" sin evidencia. (14) Sin commits ni pushes a remotos: los hace el usuario a mano al terminar una tarea validada.
+
+**Con el usuario.** (8) Si dice "hacelo así", se hace así; no debatir salvo riesgo real de seguridad o pérdida de datos. Si hay desacuerdo: una oración con la objeción y proceder.
+
+---
+
 # Lubrimec — reglas del proyecto
 
 Sitio catálogo/e-commerce de LUBRIMEC (lubricentro en San Lorenzo, Paraguay), en producción en https://www.lubrimec.shop. El README describe páginas, endpoints y funcionalidades; este archivo tiene las reglas que no se rompen. Escribir en español (voseo, como el sitio).
