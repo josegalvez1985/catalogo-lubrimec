@@ -2,6 +2,12 @@
 // queden publicadas en https://www.lubrimec.shop/img/{id}.{ext} con el
 // próximo deploy.
 //
+// OJO: `public/catalogo.json` es una FOTO del catálogo, no un espejo en vivo.
+// No se actualiza solo: si cambia un precio, entra un producto o un stock
+// llega a cero, el archivo sigue igual hasta volver a correr este script y
+// pushear. Regenerarlo ANTES de cada tanda de publicaciones, para no
+// anunciar un precio viejo ni un producto agotado.
+//
 // DE DÓNDE LEE CADA UNO (no confundir):
 //
 //   catalogopublico (ORDS)  ->  este script  ->  public/catalogo.json
@@ -260,11 +266,25 @@ async function guardarCatalogo(n, bajadas) {
       // funciona desde esta red.
       imagen: archivo ? `${SITIO}/img/${archivo}` : p.imagen,
       imagen_local: Boolean(archivo),
+      // Qué imagen usar siempre: la del producto si es legible de afuera, y
+      // si no el logo, para que la publicación nunca quede sin imagen.
+      imagen_publicable: archivo ? `${SITIO}/img/${archivo}` : `${SITIO}/lubrimec-logo.png`,
     };
   });
 
   const salida = {
     ...data,
+    // Logos del negocio, ya servidos por el sitio (public/): se usan para
+    // ponerle la marca a la publicación. No hace falta subirlos.
+    marca_negocio: {
+      nombre: "LUBRIMEC",
+      logo: `${SITIO}/lubrimec-logo.png`,
+      logo_cuadrado: `${SITIO}/icon-512.png`,
+      sitio: SITIO,
+    },
+    // Cuándo se armó este archivo. No se actualiza solo: si pasaron días,
+    // los precios y la existencia pueden estar vencidos.
+    actualizado: new Date().toISOString(),
     nota:
       "Catálogo para herramientas externas. Publicar SOLO los que tienen " +
       "publicable=true (disponible=true y imagen_local=true). " +
