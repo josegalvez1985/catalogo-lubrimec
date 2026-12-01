@@ -114,6 +114,27 @@ async function resolverIds() {
   return ids.map((id) => ({ id, nombre: null }));
 }
 
+/**
+ * Las imágenes que YA están en public/img/, como mapa id -> archivo.
+ * Se lee la carpeta en vez de usar solo las de esta corrida: si no, generar
+ * el catálogo sin volver a bajar nada dejaría todo en publicable: false
+ * aunque las fotos existan.
+ */
+async function imagenesEnDisco() {
+  const mapa = new Map();
+  let archivos = [];
+  try {
+    archivos = await readdir(DIR);
+  } catch {
+    return mapa;
+  }
+  for (const f of archivos) {
+    const m = f.match(/^(\d+)\.(png|jpe?g|webp|gif)$/i);
+    if (m) mapa.set(Number(m[1]), f);
+  }
+  return mapa;
+}
+
 async function vaciarCarpeta() {
   let archivos = [];
   try {
@@ -241,7 +262,7 @@ async function guardarCatalogo(n, bajadas) {
 
   let locales = 0;
   let conStock = 0;
-  const productos = (data.productos ?? []).map((p) => {
+  const todos = (data.productos ?? []).map((p) => {
     const archivo = bajadas.get(p.id);
     if (archivo) locales++;
 
@@ -272,8 +293,17 @@ async function guardarCatalogo(n, bajadas) {
     };
   });
 
+  // Solo lo que se puede publicar: con existencia Y con la foto accesible
+  // desde afuera. El archivo no lleva nada más, así la herramienta que arma
+  // las publicaciones no puede elegir un producto agotado o sin imagen.
+  const productos = todos.filter((p) => p.publicable);
+
   const salida = {
     ...data,
+    // `total` tiene que contar lo que lleva el archivo, no lo que devolvió
+    // el endpoint antes de filtrar.
+    total: productos.length,
+    total_catalogo: todos.length,
     // Logos del negocio, ya servidos por el sitio (public/): se usan para
     // ponerle la marca a la publicación. No hace falta subirlos.
     marca_negocio: {
@@ -286,11 +316,10 @@ async function guardarCatalogo(n, bajadas) {
     // los precios y la existencia pueden estar vencidos.
     actualizado: new Date().toISOString(),
     nota:
-      "Catálogo para herramientas externas. Publicar SOLO los que tienen " +
-      "publicable=true (disponible=true y imagen_local=true). " +
-      "disponible=null significa que no se pudo verificar la existencia: no " +
-      "publicar. imagen_local=false apunta a ORDS, que solo responde desde la " +
-      "red del negocio.",
+      "Solo productos publicables: todos tienen existencia y una imagen " +
+      "legible desde cualquier cliente (lubrimec.shop/img/). Cualquiera de " +
+      "esta lista se puede publicar. Es una foto del catálogo al momento de " +
+      "`actualizado`: si pasaron días, regenerarla antes de publicar.",
     productos,
   };
 
@@ -372,7 +401,9 @@ async function main() {
     if (!Number.isInteger(n) || n < 1) {
       throw new Error("--catalogo necesita un número entero, por ejemplo: --catalogo 40");
     }
-    const bajadas = new Map(hechas.map((h) => [h.id, h.archivo]));
+    // Las de esta corrida más las que ya estaban en public/img/.
+    const bajadas = await imagenesEnDisco();
+    for (const h of hechas) bajadas.set(h.id, h.archivo);
     const r = await guardarCatalogo(n, bajadas);
     console.log(
       `\npublic/catalogo.json: ${r.total} producto(s), ${r.conStock} con existencia, ` +

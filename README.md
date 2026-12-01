@@ -90,7 +90,15 @@ src/
 sql/                             # Scripts de Oracle (SQL Workshop > SQL Scripts)
 ├── visitas.sql                  # Contador de visitas
 ├── asistente-vistas.sql         # Vistas que lee el asistente
-└── asistente.sql                # Paquete, tablas y endpoint del asistente
+├── asistente.sql                # Paquete, tablas y endpoint del asistente
+└── catalogo-publico.sql         # Endpoint catalogopublico y tabla PW_CATALOGO_CONFIG
+
+scripts/                         # Node sin dependencias, se corre a mano desde la red del negocio
+└── bajar-imagenes.mjs           # Baja fotos a public/img/ y genera public/catalogo.json
+
+public/                          # Estáticos: Vite los copia a dist/ sin configuración
+├── catalogo.json                # Foto del catálogo para herramientas externas (no se actualiza sola)
+└── img/                         # Fotos de productos bajadas por el script (tanda temporal)
 
 CLAUDE.md                        # Reglas del proyecto + coordinación del equipo de Claude Code
 .claude/
@@ -163,6 +171,7 @@ Todos bajo `${API_BASE}/josegalvez/paginaweb/`:
 - `GET cotizaModelos`, `cotizaMarcas`, `aceites`, `filtroaceite/{modelo}`, `filtroaire/{modelo}`, `filtrocombustible/{modelo}`, `filtrocaja/{modelo}`, `cotizacion/...` — Cotizador. Las listas se cargan con React Query siguiendo `next.$ref` (antes se leía solo la primera página); `cotizacion/...` es un `fetch` al pedir la cotización. "No lo necesito" en un filtro manda `0` como marca de ese filtro.
 - `GET|POST visitas?cod_empresa=24` — Contador de visitas del footer, único y acumulado (`{"total"}`, arranca en 1865). El POST suma una visita y se hace una vez por sesión del navegador. Tabla y handlers en `sql/visitas.sql`.
 - `POST asistente` — Asistente del sitio (body JSON como `text/plain`, sin preflight). Ver [Asistente](#asistente-botón-flotante-todas-las-páginas).
+- `GET catalogopublico?limite=N&rubro=&marca=&publicables=1` — Catálogo completo en una sola respuesta, sin paginar y en orden al azar. Lo llama solo `scripts/bajar-imagenes.mjs`: el sitio no lo usa y las herramientas externas no pueden leerlo (ORDS responde 403 a clientes remotos). Ver [Catálogo para herramientas externas](#catálogo-para-herramientas-externas).
 
 ## Funcionalidades destacadas
 
@@ -282,6 +291,77 @@ SELECT TRUNC(fecha, 'MM') mes, COUNT(*) preguntas,
 
 Si se cambia un endpoint de `rubros` o `viscosidades`, o el SQL de productos o filtros, se vuelve a correr `sql/asistente-vistas.sql`.
 
+### Catálogo para herramientas externas
+
+Las herramientas externas (artifacts de Claude, Canva) no pueden leer ORDS: desde afuera, `paginaweb` responde **403** de forma intermitente. Verificado el 01/12/2026: Canva falló 5 de 5 veces al importar imágenes y un sandbox externo también. El mismo pedido dio 200 y después 403 (probablemente rate limiting del tenant compartido). Desde la red del negocio responde 200.
+
+Por eso el catálogo se publica como archivos estáticos del propio dominio. Las herramientas leen **solo** estas URLs, nunca ORDS:
+
+- `https://www.lubrimec.shop/catalogo.json`
+- `https://www.lubrimec.shop/img/{archivo}`
+
+**Flujo**
+
+```
+Oracle (ORDS)                      Red del negocio                     Dominio (tras el deploy)      Herramienta externa
+GET paginaweb/catalogopublico ───► scripts/bajar-imagenes.mjs
+                                     escribe public/catalogo.json ───► /catalogo.json ───────────────► lee el catálogo
+                                     baja fotos a public/img/ ───────► /img/{id}.{ext} ──────────────► usa las fotos
+```
+
+Oracle es solo la fuente: el script la consulta desde la red del negocio y guarda el resultado en `public/`. Nadie de afuera llama al endpoint.
+
+**Qué trae `catalogo.json`**
+
+| Campo | Qué es |
+|-------|--------|
+| `productos[]` | Los campos del endpoint: `id`, `codigo`, `nombre`, `marca`, `rubro`, `viscosidad`, `precio_lista`, `precio_web` |
+| `productos[].disponible` | `true` / `false`, nunca la cantidad. `null` = no se pudo verificar: no publicar |
+| `productos[].imagen_local` | `true` si la foto está bajada en `public/img/` |
+| `productos[].imagen` | URL del dominio si la foto está local; si no, la de ORDS (solo funciona desde la red del negocio) |
+| `productos[].imagen_publicable` | La foto propia o, si no hay, el logo: la publicación nunca queda sin imagen |
+| `productos[].publicable` | `disponible` y `imagen_local`. **Publicar solo estos** |
+| `descuento`, `moneda`, `generado`, `sitio`, `total` | Raíz del endpoint. `descuento` sale de `PW_CATALOGO_CONFIG` |
+| `marca_negocio` | Nombre, logo (`/lubrimec-logo.png`), logo cuadrado (`/icon-512.png`) y sitio |
+| `actualizado`, `nota` | Fecha de generación (ISO) y las reglas de publicación |
+
+Al 01/12/2026 hay 784 productos, 425 con existencia y 421 publicables (existencia y foto). El archivo pesa unos 235 KB.
+
+**Cómo se regenera**
+
+Desde la raíz del repo, en la red del negocio (Node, sin dependencias):
+
+```sh
+node scripts/bajar-imagenes.mjs 197 216 390 601 1148 --catalogo 2000
+```
+
+| Opción | Qué hace |
+|--------|----------|
+| `ids...` | Baja esas fotos a `public/img/{id}.{ext}` (la extensión sale del Content-Type). Tope de 50 por tanda; avisa si una pasa 300 KB |
+| `--azar N` | Baja N fotos de productos al azar |
+| `--catalogo N` | Escribe `public/catalogo.json` con hasta N productos (el endpoint topea en 2000) |
+| `--reset` | Vacía `public/img/` antes de bajar |
+
+Después de correrlo: revisar la consola (cuántos tienen existencia y cuántos son PUBLICABLE), `git status`, commit y push a `main` (eso publica en producción) y comprobar en `https://www.lubrimec.shop/catalogo.json` que `actualizado` sea de hoy.
+
+**Atención: `catalogo.json` es una foto, no un espejo.** No se actualiza solo. Si cambia un precio, entra o sale un producto o un stock llega a cero, el archivo sigue igual hasta volver a correr el script y pushear. Regenerarlo **antes de cada tanda de publicaciones**. Caso real: el id 334 tenía stock 0 y estaba por programarse una publicación.
+
+**Pendiente:** `imagen_local` solo cuenta las fotos bajadas en esa misma corrida. Una foto que ya está en `public/img/` de una tanda anterior sale con `imagen_local: false` y `publicable: false` si su id no se pasa de nuevo. Hasta que el script lo detecte, pasar en cada corrida los ids de todas las fotos que se quieren publicar.
+
+**Descuento duplicado.** El 40% está en dos lugares: `DESCUENTO_PORCENTAJE` en `src/lib/config.ts` (lo que ve el cliente) y `PW_CATALOGO_CONFIG` (clave `DESCUENTO`, en Oracle; la vista la lee para `precio_web` y `descuento`). Si se desincronizan, las publicaciones muestran un precio distinto al del sitio. Para cambiarlo, cambiar los dos y correr en SQL Commands:
+
+```sql
+UPDATE pw_catalogo_config SET valor = '40' WHERE clave = 'DESCUENTO';
+COMMIT;
+```
+
+El endpoint lee el valor en cada llamada, pero el archivo es una foto: después hay que regenerar `catalogo.json`.
+
+**Puesta en marcha (Oracle)**
+
+1. `sql/asistente-vistas.sql` tiene que estar corrido: el script usa `V_PW_IA_RUBROS` y `V_PW_IA_VISCOSIDADES`.
+2. SQL Scripts → `sql/catalogo-publico.sql`. Es idempotente: si `PW_CATALOGO_CONFIG` ya existe, no la toca.
+
 ### Diseño y accesibilidad
 - **Tokens de color** en `src/index.css` (claro y oscuro) y `tailwind.config.ts`, con contraste AA (≥ 4,5:1):
 
@@ -311,6 +391,8 @@ El sitio se despliega automáticamente en GitHub Pages mediante GitHub Actions (
 Se sirve en la raíz del dominio: `base: '/'` en `vite.config.ts` y `BrowserRouter` sin `basename`. Si algún día se sirve en un subdirectorio, hay que cambiar los dos y `pathSegmentsToKeep` en `public/404.html`.
 
 Los scripts de `sql/` no se despliegan solos: se corren a mano en APEX.
+
+`public/catalogo.json` y `public/img/` también son estáticos: Vite los copia a `dist/` sin configuración y el deploy los publica en `/catalogo.json` y `/img/`. El build **no** los regenera ni baja las fotos: `scripts/bajar-imagenes.mjs` se corre a mano (ver [Catálogo para herramientas externas](#catálogo-para-herramientas-externas)). Automatizarlo en GitHub Actions sería un error: el runner es un cliente remoto que probablemente reciba el 403 de ORDS, y un build que falla bloquea el deploy del sitio entero.
 
 ### Routing en GitHub Pages (404 SPA)
 
