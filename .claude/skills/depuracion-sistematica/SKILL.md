@@ -18,6 +18,7 @@ Mensaje literal (consola del navegador, pestaña Red, status HTTP, salida del te
 | Celulares ven una versión vieja del sitio | Service Worker de la PWA antigua cacheando | `public/sw.js` (kill switch), `src/main.tsx`; no reintroducir SW |
 | Producto nuevo en APEX no aparece | Caché de React Query (`staleTime` 5 min) | `src/App.tsx`; recargar |
 | Solo aparecen los primeros artículos/rubros | No se sigue la paginación de ORDS | `next.$ref` en el hook |
+| Pocos productos con `publicable: true` en `catalogo.json` | El indicador debe reflejar disponibilidad, no si hay una foto descargada localmente | `scripts/bajar-imagenes.mjs`; `imagen_local` distingue las fotos propias |
 | Filtros con datos viejos o fijos | La API falló y se usa el fallback local | `src/data/rubros.ts`, `marcas.ts`, `viscosidades.ts` |
 | Recargar `/cotizador` da 404 | GitHub Pages no conoce las rutas de React Router | `public/404.html` + script del `<head>` de `index.html` |
 | Google no indexa una página o muestra mal el título | Ruta sin entrada en `PAGE_META` (sin `dist/<ruta>.html`, responde 404) | `src/lib/seo.ts`, plugin `seoPages` en `vite.config.ts`, `public/sitemap.xml` |

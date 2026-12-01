@@ -320,7 +320,7 @@ Oracle es solo la fuente: el script la consulta desde la red del negocio y guard
 | `productos[].imagen_local` | `true` si la foto está bajada en `public/img/` |
 | `productos[].imagen` | URL del dominio si la foto está local; si no, la de ORDS (solo funciona desde la red del negocio) |
 | `productos[].imagen_publicable` | URL que carga desde afuera: la foto propia o el logo como respaldo si todavía no se bajó |
-| `productos[].publicable` | `true` solo si está disponible y tiene foto propia local. No usar el logo como foto del producto |
+| `productos[].publicable` | `true` si está disponible; no depende de que tenga foto propia |
 | `descuento`, `moneda`, `generado`, `sitio`, `total` | Raíz del endpoint. `descuento` sale de `PW_CATALOGO_CONFIG` |
 | `marca_negocio` | Nombre, logo (`/lubrimec-logo.png`), logo cuadrado (`/icon-512.png`) y sitio |
 | `actualizado`, `nota` | Fecha de generación (ISO) y las reglas de publicación |
@@ -330,7 +330,7 @@ Oracle es solo la fuente: el script la consulta desde la red del negocio y guard
 **Instrucciones para el artefacto diario**
 
 - Leer `https://www.lubrimec.shop/catalogo.json` con una consulta sin caché y usar `actualizado` para comprobar la frescura. No consultar ORDS.
-- Considerar solo productos con `disponible === true`, `publicable === true` e `imagen_local === true`; usar `imagen_publicable` y confirmar que cargue como imagen. Si `imagen_local` es `false`, `imagen_publicable` puede ser el logo: no usarlo como foto del producto.
+- Considerar los productos con `disponible === true` y `publicable === true`; usar `imagen_publicable` y confirmar que cargue como imagen. Si `imagen_local` es `false`, la imagen es el logo de respaldo.
 - Excluir los IDs del historial antes de asignar productos a los slots de 17:00 y 20:00. No repetir IDs; si no quedan candidatos válidos, dejar los slots vacíos e informar que no hay productos nuevos.
 
 **Cómo se regenera**
@@ -352,7 +352,7 @@ Después de correrlo: revisar la consola (cuántos tienen existencia y cuántos 
 
 **Atención: `catalogo.json` es una foto, no un espejo.** No se actualiza solo. Si cambia un precio, entra o sale un producto o un stock llega a cero, el archivo sigue igual hasta volver a correr el script y pushear. Regenerarlo **antes de cada tanda de publicaciones**. Caso real: el id 334 tenía stock 0 y estaba por programarse una publicación.
 
-El script detecta las fotos que ya existen en `public/img/`, aunque no se vuelvan a pasar como argumentos. Los productos disponibles sin foto local siguen en el JSON con `imagen_local: false` y `publicable: false`; `imagen_publicable` apunta al logo como respaldo, no a una foto del producto.
+El script detecta las fotos que ya existen en `public/img/`, aunque no se vuelvan a pasar como argumentos. `publicable` es `true` para todos los productos disponibles; `imagen_local` indica si hay una foto propia y, si no, `imagen_publicable` apunta al logo de respaldo. Así cualquier MCP que consulte la URL puede considerar todo el inventario disponible sin confundir el indicador de existencia con la presencia de una foto propia.
 
 **Descuento duplicado.** El 40% está en dos lugares: `DESCUENTO_PORCENTAJE` en `src/lib/config.ts` (lo que ve el cliente) y `PW_CATALOGO_CONFIG` (clave `DESCUENTO`, en Oracle; la vista la lee para `precio_web` y `descuento`). Si se desincronizan, las publicaciones muestran un precio distinto al del sitio. Para cambiarlo, cambiar los dos y correr en SQL Commands:
 
