@@ -327,6 +327,12 @@ Oracle es solo la fuente: el script la consulta desde la red del negocio y guard
 
 `total` cuenta los productos disponibles incluidos en el archivo; `total_catalogo` informa el total que devolvió el endpoint antes del filtro de disponibilidad. `--catalogo 2000` incluye el catálogo completo (el endpoint limita a 2000).
 
+**Instrucciones para el artefacto diario**
+
+- Leer `https://www.lubrimec.shop/catalogo.json` con una consulta sin caché y usar `actualizado` para comprobar la frescura. No consultar ORDS.
+- Considerar solo productos con `disponible === true`, `publicable === true` e `imagen_local === true`; usar `imagen_publicable` y confirmar que cargue como imagen. Si `imagen_local` es `false`, `imagen_publicable` puede ser el logo: no usarlo como foto del producto.
+- Excluir los IDs del historial antes de asignar productos a los slots de 17:00 y 20:00. No repetir IDs; si no quedan candidatos válidos, dejar los slots vacíos e informar que no hay productos nuevos.
+
 **Cómo se regenera**
 
 Desde la raíz del repo, en la red del negocio (Node, sin dependencias):

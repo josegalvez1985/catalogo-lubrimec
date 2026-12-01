@@ -18,6 +18,15 @@
 //   archivo cuando se corre este script desde la red del negocio; no lo
 //   consume nadie de afuera (no puede: responde 403 a clientes remotos).
 //
+// INSTRUCCIONES PARA EL ARTIFACT:
+//   Usar productos con disponible=true, publicable=true e imagen_local=true;
+//   excluir los ids del historial y usar imagen_publicable como foto. Si
+//   imagen_local=false, imagen_publicable es el logo de respaldo, no una foto
+//   del producto: no publicarlo. Si no quedan candidatos, dejar los slots
+//   vacíos. Con --catalogo 2000 el archivo incluye todos los disponibles
+//   (hasta el tope del endpoint), pero publicable solo los que tienen una
+//   foto propia ya subida.
+//
 // POR QUÉ EXISTE: las URLs de ORDS (paginaweb/articulosimg/{id}) no las puede
 // descargar un cliente remoto — Canva falló 5 de 5 veces, y un sandbox
 // externo da 403. Desde la red del usuario sí funcionan (verificado:
@@ -31,11 +40,12 @@
 //   node scripts/bajar-imagenes.mjs --catalogo 40   (además, public/catalogo.json
 //                                                    con 40 productos al azar)
 //
-// --catalogo N guarda el JSON del catálogo en public/catalogo.json, para que
-// quede en https://www.lubrimec.shop/catalogo.json. Mismo motivo que las
+// --catalogo N guarda los productos disponibles en public/catalogo.json, para
+// que quede en https://www.lubrimec.shop/catalogo.json. Mismo motivo que las
 // imágenes: un artifact o cualquier herramienta remota no puede leer ORDS,
-// pero sí el dominio propio. Reescribe las URLs de imagen a /img/ cuando el
-// archivo de esa imagen está bajado, y las deja apuntando a ORDS si no.
+// pero sí el dominio propio. `imagen_local` y `publicable` reflejan si la foto
+// del producto está subida; `imagen_publicable` usa el logo como respaldo,
+// pero el artifact no debe tratarlo como foto del producto.
 //
 // Las imágenes de public/img/ son TEMPORALES: son la tanda de la campaña que
 // se está armando, no un espejo del catálogo (hay 500+ productos con foto).

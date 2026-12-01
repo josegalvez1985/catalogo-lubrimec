@@ -19,6 +19,10 @@
 --   403 a clientes remotos (verificado: Canva falló 5/5, un sandbox externo
 --   también; desde la red del negocio devuelve 200). Es la fuente interna del
 --   archivo, no la API pública del catálogo.
+--   `scripts/bajar-imagenes.mjs` agrega al archivo estático los campos
+--   `imagen_local`, `publicable` e `imagen_publicable`. El artifact diario
+--   usa solo productos disponibles con foto propia local, excluye los IDs de
+--   su historial y no trata el logo de respaldo como foto de producto.
 --
 -- Endpoint que queda publicado:
 --   GET /ords/josegalvez/paginaweb/catalogopublico
