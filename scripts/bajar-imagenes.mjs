@@ -179,6 +179,17 @@ async function bajarUna({ id, nombre }) {
   }
 
   const archivo = `${id}.${ext}`;
+  // Si la foto cambió de formato (197.png -> 197.webp), borrar la vieja: si
+  // no, quedan las dos y el catálogo podría apuntar a la que ya no vale.
+  for (const otra of Object.values(EXT_POR_TIPO)) {
+    if (otra === ext) continue;
+    try {
+      await unlink(join(DIR, `${id}.${otra}`));
+      console.log(`  (reemplaza ${id}.${otra})`);
+    } catch {
+      // no existía: es lo normal
+    }
+  }
   await writeFile(join(DIR, archivo), bytes);
 
   const kb = Math.round(bytes.length / 1024);
@@ -255,12 +266,16 @@ async function guardarCatalogo(n, bajadas) {
     }
   }
 
-  // Existencia: si el endpoint ya manda `disponible` se respeta; si no, se
-  // cruza con articulossinimg para excluir productos sin stock confirmado.
+  // Existencia: `disponible` del endpoint decide si el producto entra; el
+  // cruce con articulossinimg aporta las unidades.
+  // Se consulta siempre: `disponible` dice si hay existencia, pero no cuántas
+  // unidades, y la placa de la publicación muestra el número. Si falla, se
+  // sigue sin el dato antes que abortar la corrida entera.
   let stock = new Map();
-  const yaTraeDisponible = "disponible" in (data.productos?.[0] ?? {});
-  if (!yaTraeDisponible) {
+  try {
     stock = await stockPorId();
+  } catch (e) {
+    console.log(`  Aviso: no se pudo leer el stock (${e.message}). El catálogo queda sin ese campo.`);
   }
 
   const productos = [];

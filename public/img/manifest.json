@@ -1,356 +1,342 @@
 {
-  "generado": "2026-12-01T16:57:41.413Z",
+  "generado": "2026-12-01T17:13:39.638Z",
   "nota": "Tanda temporal para herramientas externas (Canva). El sitio usa las imágenes de ORDS.",
   "imagenes": [
     {
-      "id": 594,
-      "archivo": "594.png",
-      "url": "https://www.lubrimec.shop/img/594.png",
-      "nombre": "BUJE ESTABILIZADOR TOYOTA PRADO, LAND CRUISER NISAKA (48815-35100) NISAKA",
-      "kb": 201
+      "id": 547,
+      "archivo": "547.png",
+      "url": "https://www.lubrimec.shop/img/547.png",
+      "nombre": null,
+      "kb": 135
     },
     {
-      "id": 402,
-      "archivo": "402.webp",
-      "url": "https://www.lubrimec.shop/img/402.webp",
-      "nombre": "KIT PASTILLAS PARA NOAH VOXY D2026 FORZA",
-      "kb": 33
+      "id": 833,
+      "archivo": "833.png",
+      "url": "https://www.lubrimec.shop/img/833.png",
+      "nombre": null,
+      "kb": 279
     },
     {
-      "id": 494,
-      "archivo": "494.jpg",
-      "url": "https://www.lubrimec.shop/img/494.jpg",
-      "nombre": "PASTILLA DE FRENO TRASERO GLD2254-HONGYU TOYOTA RACTIS AURIS NEW VITZ",
-      "kb": 67
+      "id": 387,
+      "archivo": "387.webp",
+      "url": "https://www.lubrimec.shop/img/387.webp",
+      "nombre": null,
+      "kb": 20
     },
     {
-      "id": 914,
-      "archivo": "914.png",
-      "url": "https://www.lubrimec.shop/img/914.png",
-      "nombre": "FILTRO DE AIRE KTF 28113-1G000 KIA RIO 2011",
-      "kb": 258
+      "id": 1120,
+      "archivo": "1120.jpg",
+      "url": "https://www.lubrimec.shop/img/1120.jpg",
+      "nombre": null,
+      "kb": 195
     },
     {
-      "id": 401,
-      "archivo": "401.webp",
-      "url": "https://www.lubrimec.shop/img/401.webp",
-      "nombre": "KIT DE PASTILLAS PARA NOAH VOXY D2217 FORZA",
+      "id": 1158,
+      "archivo": "1158.jpg",
+      "url": "https://www.lubrimec.shop/img/1158.jpg",
+      "nombre": null,
+      "kb": 86
+    },
+    {
+      "id": 747,
+      "archivo": "747.jpg",
+      "url": "https://www.lubrimec.shop/img/747.jpg",
+      "nombre": null,
+      "kb": 89
+    },
+    {
+      "id": 644,
+      "archivo": "644.png",
+      "url": "https://www.lubrimec.shop/img/644.png",
+      "nombre": null,
+      "kb": 638
+    },
+    {
+      "id": 1033,
+      "archivo": "1033.png",
+      "url": "https://www.lubrimec.shop/img/1033.png",
+      "nombre": null,
+      "kb": 183
+    },
+    {
+      "id": 411,
+      "archivo": "411.png",
+      "url": "https://www.lubrimec.shop/img/411.png",
+      "nombre": null,
+      "kb": 1000
+    },
+    {
+      "id": 1035,
+      "archivo": "1035.png",
+      "url": "https://www.lubrimec.shop/img/1035.png",
+      "nombre": null,
+      "kb": 325
+    },
+    {
+      "id": 534,
+      "archivo": "534.png",
+      "url": "https://www.lubrimec.shop/img/534.png",
+      "nombre": null,
+      "kb": 191
+    },
+    {
+      "id": 950,
+      "archivo": "950.png",
+      "url": "https://www.lubrimec.shop/img/950.png",
+      "nombre": null,
+      "kb": 663
+    },
+    {
+      "id": 498,
+      "archivo": "498.png",
+      "url": "https://www.lubrimec.shop/img/498.png",
+      "nombre": null,
+      "kb": 295
+    },
+    {
+      "id": 823,
+      "archivo": "823.png",
+      "url": "https://www.lubrimec.shop/img/823.png",
+      "nombre": null,
+      "kb": 381
+    },
+    {
+      "id": 198,
+      "archivo": "198.png",
+      "url": "https://www.lubrimec.shop/img/198.png",
+      "nombre": null,
+      "kb": 897
+    },
+    {
+      "id": 834,
+      "archivo": "834.jpg",
+      "url": "https://www.lubrimec.shop/img/834.jpg",
+      "nombre": null,
+      "kb": 37
+    },
+    {
+      "id": 1157,
+      "archivo": "1157.png",
+      "url": "https://www.lubrimec.shop/img/1157.png",
+      "nombre": null,
+      "kb": 261
+    },
+    {
+      "id": 952,
+      "archivo": "952.png",
+      "url": "https://www.lubrimec.shop/img/952.png",
+      "nombre": null,
+      "kb": 324
+    },
+    {
+      "id": 1043,
+      "archivo": "1043.png",
+      "url": "https://www.lubrimec.shop/img/1043.png",
+      "nombre": null,
+      "kb": 204
+    },
+    {
+      "id": 1057,
+      "archivo": "1057.jpg",
+      "url": "https://www.lubrimec.shop/img/1057.jpg",
+      "nombre": null,
       "kb": 34
     },
     {
-      "id": 218,
-      "archivo": "218.png",
-      "url": "https://www.lubrimec.shop/img/218.png",
-      "nombre": "MOBIL SUPER 1000 20W50 GALON",
-      "kb": 118
+      "id": 1153,
+      "archivo": "1153.png",
+      "url": "https://www.lubrimec.shop/img/1153.png",
+      "nombre": null,
+      "kb": 295
     },
     {
-      "id": 998,
-      "archivo": "998.jpg",
-      "url": "https://www.lubrimec.shop/img/998.jpg",
-      "nombre": "FILTRO DE AIRE 17801-27020 COROLLA DIESEL 2001 NOMIS",
-      "kb": 136
+      "id": 961,
+      "archivo": "961.png",
+      "url": "https://www.lubrimec.shop/img/961.png",
+      "nombre": null,
+      "kb": 709
     },
     {
-      "id": 608,
-      "archivo": "608.png",
-      "url": "https://www.lubrimec.shop/img/608.png",
-      "nombre": "LIMPIAPARABRISAS SEINECA 22\" (PAR)",
-      "kb": 196
+      "id": 404,
+      "archivo": "404.webp",
+      "url": "https://www.lubrimec.shop/img/404.webp",
+      "nombre": null,
+      "kb": 39
     },
     {
-      "id": 625,
-      "archivo": "625.png",
-      "url": "https://www.lubrimec.shop/img/625.png",
-      "nombre": "CEMENTO GRIS ABRO 85 GR.",
-      "kb": 579
+      "id": 796,
+      "archivo": "796.png",
+      "url": "https://www.lubrimec.shop/img/796.png",
+      "nombre": null,
+      "kb": 237
     },
     {
-      "id": 214,
-      "archivo": "214.png",
-      "url": "https://www.lubrimec.shop/img/214.png",
-      "nombre": "SHELL HELIX HX5 SAE 20W50 GALON",
-      "kb": 905
+      "id": 1003,
+      "archivo": "1003.jpg",
+      "url": "https://www.lubrimec.shop/img/1003.jpg",
+      "nombre": null,
+      "kb": 71
     },
     {
-      "id": 709,
-      "archivo": "709.png",
-      "url": "https://www.lubrimec.shop/img/709.png",
-      "nombre": "GUARDA FANGO 2XSET SAFARI SF-001",
-      "kb": 904
+      "id": 208,
+      "archivo": "208.png",
+      "url": "https://www.lubrimec.shop/img/208.png",
+      "nombre": null,
+      "kb": 520
     },
     {
-      "id": 725,
-      "archivo": "725.png",
-      "url": "https://www.lubrimec.shop/img/725.png",
-      "nombre": "CUBRE VOLANTE 40CM NEGRO/BLANCO SAFARI FD7887/1WHT4",
-      "kb": 1301
+      "id": 739,
+      "archivo": "739.png",
+      "url": "https://www.lubrimec.shop/img/739.png",
+      "nombre": null,
+      "kb": 335
     },
     {
-      "id": 596,
-      "archivo": "596.png",
-      "url": "https://www.lubrimec.shop/img/596.png",
-      "nombre": "LIQUI MOLY LIMPIADOR PARA RADIADOR KUHLER REINIGER",
-      "kb": 487
+      "id": 268,
+      "archivo": "268.png",
+      "url": "https://www.lubrimec.shop/img/268.png",
+      "nombre": null,
+      "kb": 503
     },
     {
-      "id": 443,
-      "archivo": "443.png",
-      "url": "https://www.lubrimec.shop/img/443.png",
-      "nombre": "(ARL4150) TECFIL FILTRO DE AIRE PANEL FIAT",
-      "kb": 199
+      "id": 727,
+      "archivo": "727.png",
+      "url": "https://www.lubrimec.shop/img/727.png",
+      "nombre": null,
+      "kb": 1292
     },
     {
-      "id": 505,
-      "archivo": "505.png",
-      "url": "https://www.lubrimec.shop/img/505.png",
-      "nombre": "BUJE PARRILA B15 55044-4M410 NISAKA",
-      "kb": 153
-    },
-    {
-      "id": 1002,
-      "archivo": "1002.png",
-      "url": "https://www.lubrimec.shop/img/1002.png",
-      "nombre": "90915-03001/90915-10001 FILTRO DE ACEITE COROLLA, VITZ, RUNX VIC C-110",
-      "kb": 331
-    },
-    {
-      "id": 197,
-      "archivo": "197.png",
-      "url": "https://www.lubrimec.shop/img/197.png",
-      "nombre": "FILTRO DE ACEITE 90915-10001 COROLLA,VITZ,RUNX FILTER STANDARD PARTS",
-      "kb": 891
-    },
-    {
-      "id": 394,
-      "archivo": "394.webp",
-      "url": "https://www.lubrimec.shop/img/394.webp",
-      "nombre": "H7 55V HALÓGENO 48328 H7 12V 55W PX26D NARVA",
-      "kb": 22
-    },
-    {
-      "id": 697,
-      "archivo": "697.png",
-      "url": "https://www.lubrimec.shop/img/697.png",
-      "nombre": "(100-5-14) FILTRO CAJA TOYOTA AXIO, RACTIS Y VITZ 2010 TOSHIO",
-      "kb": 333
-    },
-    {
-      "id": 621,
-      "archivo": "621.png",
-      "url": "https://www.lubrimec.shop/img/621.png",
-      "nombre": "FILTRO DE ACEITE PSL55 TECFIL FIAT IDEA ADVENTURE",
-      "kb": 128
-    },
-    {
-      "id": 406,
-      "archivo": "406.webp",
-      "url": "https://www.lubrimec.shop/img/406.webp",
-      "nombre": "KIT DE  PASTILLAS PARA HILUX KUN D2228 FORZA",
-      "kb": 33
-    },
-    {
-      "id": 1154,
-      "archivo": "1154.png",
-      "url": "https://www.lubrimec.shop/img/1154.png",
-      "nombre": "Tapa de Motor Kia Cerrato Diesel",
-      "kb": 215
-    },
-    {
-      "id": 602,
-      "archivo": "602.png",
-      "url": "https://www.lubrimec.shop/img/602.png",
-      "nombre": "HELLA LIMPIAPARABRISAS CLEANTECH 22\"",
-      "kb": 262
-    },
-    {
-      "id": 237,
-      "archivo": "237.png",
-      "url": "https://www.lubrimec.shop/img/237.png",
-      "nombre": "(16546-4JM1A)(40) FILTRO DE AIRE KTF NISSAN NAVARA FRONTIER",
-      "kb": 221
-    },
-    {
-      "id": 1061,
-      "archivo": "1061.jpg",
-      "url": "https://www.lubrimec.shop/img/1061.jpg",
-      "nombre": "FREEZETONE REFRIGERANTE RADIADOR ROJO 3,79 LT GALON",
-      "kb": 40
-    },
-    {
-      "id": 589,
-      "archivo": "589.png",
-      "url": "https://www.lubrimec.shop/img/589.png",
-      "nombre": "FILTRO ACEITE NISSAN PATROL LRV FORD PH8A MILLARD NAVARA",
-      "kb": 260
-    },
-    {
-      "id": 523,
-      "archivo": "523.png",
-      "url": "https://www.lubrimec.shop/img/523.png",
-      "nombre": "BUJE ESTABILIZADOR 48815-52030-NISAKA",
-      "kb": 164
-    },
-    {
-      "id": 1137,
-      "archivo": "1137.png",
-      "url": "https://www.lubrimec.shop/img/1137.png",
-      "nombre": "Bujia NGK Níquel LFR6A NISSAN B15, RUNX Z, NEW VITZ",
-      "kb": 313
-    },
-    {
-      "id": 958,
-      "archivo": "958.png",
-      "url": "https://www.lubrimec.shop/img/958.png",
-      "nombre": "FILTRO DE ACEITE SELLADO CHEVROLET S10 PSL340 TECFIL",
-      "kb": 116
-    },
-    {
-      "id": 1089,
-      "archivo": "1089.jpg",
-      "url": "https://www.lubrimec.shop/img/1089.jpg",
-      "nombre": "FILTRO DE AIRE 28113-A9200 KIA CARNIVAL 2014/15 SORENTO 2015 MILLARD MK-65550",
-      "kb": 41
-    },
-    {
-      "id": 446,
-      "archivo": "446.png",
-      "url": "https://www.lubrimec.shop/img/446.png",
-      "nombre": "(GI41) TECFIL FILTRO DE COMBUSTIBLE SELLADO FIAT",
-      "kb": 228
-    },
-    {
-      "id": 371,
-      "archivo": "371.png",
-      "url": "https://www.lubrimec.shop/img/371.png",
-      "nombre": "LIQUI MOLY GASOLINA OCTANE PLUS ELEVADOR OCTANAJE",
-      "kb": 623
-    },
-    {
-      "id": 485,
-      "archivo": "485.png",
-      "url": "https://www.lubrimec.shop/img/485.png",
-      "nombre": "SHELL MOTO ADVANCE 4TAX520W50 LITRO",
-      "kb": 293
-    },
-    {
-      "id": 496,
-      "archivo": "496.png",
-      "url": "https://www.lubrimec.shop/img/496.png",
-      "nombre": "BUJE PARRILLA 48655-0D060 NISAKA",
-      "kb": 157
-    },
-    {
-      "id": 880,
-      "archivo": "880.jpg",
-      "url": "https://www.lubrimec.shop/img/880.jpg",
-      "nombre": "COASTAL ATF DEX MERCON V LITRO",
-      "kb": 70
-    },
-    {
-      "id": 1064,
-      "archivo": "1064.png",
-      "url": "https://www.lubrimec.shop/img/1064.png",
-      "nombre": "FREEZETONE REFRIGERANTE RADIADOR DIESEL 3,79L GALON",
-      "kb": 344
-    },
-    {
-      "id": 467,
-      "archivo": "467.png",
-      "url": "https://www.lubrimec.shop/img/467.png",
-      "nombre": "GULF PRIDE 4T 20W50 LITRO",
-      "kb": 1051
-    },
-    {
-      "id": 247,
-      "archivo": "247.png",
-      "url": "https://www.lubrimec.shop/img/247.png",
-      "nombre": "RALOY ATF MERCON V SYNTHEC LITRO",
-      "kb": 273
-    },
-    {
-      "id": 957,
-      "archivo": "957.png",
-      "url": "https://www.lubrimec.shop/img/957.png",
-      "nombre": "FILTRO DE COMBUSTIBLE SELLADO CHEVROLET S10 PSC499 TECFIL",
-      "kb": 210
-    },
-    {
-      "id": 851,
-      "archivo": "851.png",
-      "url": "https://www.lubrimec.shop/img/851.png",
-      "nombre": "FILTRO DE AIRE DE CABINA CHEVROLET ONIX TECFIL ACP-126",
-      "kb": 90
-    },
-    {
-      "id": 1054,
-      "archivo": "1054.png",
-      "url": "https://www.lubrimec.shop/img/1054.png",
-      "nombre": "FILTRO DE COMBUSTIBLE FORD F1000, F4000, CHEVROLET PSC-496",
-      "kb": 235
-    },
-    {
-      "id": 530,
-      "archivo": "530.png",
-      "url": "https://www.lubrimec.shop/img/530.png",
-      "nombre": "AMORTIGUADOR TRASERO VITZ, IST 343295-KALASO",
-      "kb": 198
-    },
-    {
-      "id": 1065,
-      "archivo": "1065.jpg",
-      "url": "https://www.lubrimec.shop/img/1065.jpg",
-      "nombre": "SUPER 2000 REFRIGERANTE RADIADOR G13 3,79 LT GALON",
-      "kb": 45
-    },
-    {
-      "id": 712,
-      "archivo": "712.png",
-      "url": "https://www.lubrimec.shop/img/712.png",
-      "nombre": "TAPETE DE GOMA NEGRO / HUELLITAS 3XSET SAFARI XX-4033-3BK/",
-      "kb": 189
-    },
-    {
-      "id": 1084,
-      "archivo": "1084.jpg",
-      "url": "https://www.lubrimec.shop/img/1084.jpg",
-      "nombre": "FILTRO DE AIRE 17801-21030 MILLARD,TOYOTA,VITZ,PLATZ,FUNCARGO MK-9115",
-      "kb": 70
-    },
-    {
-      "id": 720,
-      "archivo": "720.png",
-      "url": "https://www.lubrimec.shop/img/720.png",
-      "nombre": "TAPASOL MONTAÑA 130X60 SAFARI SFY-8402/A14",
-      "kb": 408
-    },
-    {
-      "id": 726,
-      "archivo": "726.png",
-      "url": "https://www.lubrimec.shop/img/726.png",
-      "nombre": "TAPA DE RUEDA 16 GRIS SAFARI",
-      "kb": 607
-    },
-    {
-      "id": 178,
-      "archivo": "178.png",
-      "url": "https://www.lubrimec.shop/img/178.png",
-      "nombre": "VISTONY ATTOM S300 SAE 5W30 API SN-PLUS LITRO",
-      "kb": 2549
-    },
-    {
-      "id": 1024,
-      "archivo": "1024.jpg",
-      "url": "https://www.lubrimec.shop/img/1024.jpg",
-      "nombre": "PASTILLA DE FRENO TRASERO D2254 FORZA TOYOTA RACTIS AURIS NEW VITZ",
+      "id": 597,
+      "archivo": "597.png",
+      "url": "https://www.lubrimec.shop/img/597.png",
+      "nombre": null,
       "kb": 67
     },
     {
-      "id": 667,
-      "archivo": "667.png",
-      "url": "https://www.lubrimec.shop/img/667.png",
-      "nombre": "FOCO 12V 5W SV8,5 NARVA",
-      "kb": 198
+      "id": 858,
+      "archivo": "858.png",
+      "url": "https://www.lubrimec.shop/img/858.png",
+      "nombre": null,
+      "kb": 339
+    },
+    {
+      "id": 579,
+      "archivo": "579.png",
+      "url": "https://www.lubrimec.shop/img/579.png",
+      "nombre": null,
+      "kb": 153
+    },
+    {
+      "id": 461,
+      "archivo": "461.png",
+      "url": "https://www.lubrimec.shop/img/461.png",
+      "nombre": null,
+      "kb": 249
+    },
+    {
+      "id": 583,
+      "archivo": "583.png",
+      "url": "https://www.lubrimec.shop/img/583.png",
+      "nombre": null,
+      "kb": 367
+    },
+    {
+      "id": 606,
+      "archivo": "606.png",
+      "url": "https://www.lubrimec.shop/img/606.png",
+      "nombre": null,
+      "kb": 404
+    },
+    {
+      "id": 189,
+      "archivo": "189.png",
+      "url": "https://www.lubrimec.shop/img/189.png",
+      "nombre": null,
+      "kb": 960
+    },
+    {
+      "id": 557,
+      "archivo": "557.png",
+      "url": "https://www.lubrimec.shop/img/557.png",
+      "nombre": null,
+      "kb": 142
+    },
+    {
+      "id": 1025,
+      "archivo": "1025.jpg",
+      "url": "https://www.lubrimec.shop/img/1025.jpg",
+      "nombre": null,
+      "kb": 35
+    },
+    {
+      "id": 682,
+      "archivo": "682.png",
+      "url": "https://www.lubrimec.shop/img/682.png",
+      "nombre": null,
+      "kb": 132
+    },
+    {
+      "id": 526,
+      "archivo": "526.png",
+      "url": "https://www.lubrimec.shop/img/526.png",
+      "nombre": null,
+      "kb": 235
+    },
+    {
+      "id": 689,
+      "archivo": "689.png",
+      "url": "https://www.lubrimec.shop/img/689.png",
+      "nombre": null,
+      "kb": 222
+    },
+    {
+      "id": 399,
+      "archivo": "399.webp",
+      "url": "https://www.lubrimec.shop/img/399.webp",
+      "nombre": null,
+      "kb": 33
+    },
+    {
+      "id": 574,
+      "archivo": "574.png",
+      "url": "https://www.lubrimec.shop/img/574.png",
+      "nombre": null,
+      "kb": 381
+    },
+    {
+      "id": 764,
+      "archivo": "764.png",
+      "url": "https://www.lubrimec.shop/img/764.png",
+      "nombre": null,
+      "kb": 95
+    },
+    {
+      "id": 331,
+      "archivo": "331.png",
+      "url": "https://www.lubrimec.shop/img/331.png",
+      "nombre": null,
+      "kb": 552
+    },
+    {
+      "id": 389,
+      "archivo": "389.webp",
+      "url": "https://www.lubrimec.shop/img/389.webp",
+      "nombre": null,
+      "kb": 19
+    },
+    {
+      "id": 1045,
+      "archivo": "1045.png",
+      "url": "https://www.lubrimec.shop/img/1045.png",
+      "nombre": null,
+      "kb": 163
+    },
+    {
+      "id": 1056,
+      "archivo": "1056.jpg",
+      "url": "https://www.lubrimec.shop/img/1056.jpg",
+      "nombre": null,
+      "kb": 47
     }
   ]
 }
