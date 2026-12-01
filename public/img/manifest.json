@@ -1,5 +1,5 @@
 {
-  "generado": "2026-12-01T12:48:54.902Z",
+  "generado": "2026-12-01T13:03:27.730Z",
   "nota": "Tanda temporal para herramientas externas (Canva). El sitio usa las imágenes de ORDS.",
   "imagenes": [
     {
@@ -10,20 +10,6 @@
       "kb": 891
     },
     {
-      "id": 334,
-      "archivo": "334.png",
-      "url": "https://www.lubrimec.shop/img/334.png",
-      "nombre": null,
-      "kb": 259
-    },
-    {
-      "id": 176,
-      "archivo": "176.png",
-      "url": "https://www.lubrimec.shop/img/176.png",
-      "nombre": null,
-      "kb": 330
-    },
-    {
       "id": 216,
       "archivo": "216.png",
       "url": "https://www.lubrimec.shop/img/216.png",
@@ -31,11 +17,25 @@
       "kb": 399
     },
     {
-      "id": 192,
-      "archivo": "192.png",
-      "url": "https://www.lubrimec.shop/img/192.png",
+      "id": 390,
+      "archivo": "390.webp",
+      "url": "https://www.lubrimec.shop/img/390.webp",
       "nombre": null,
-      "kb": 228
+      "kb": 12
+    },
+    {
+      "id": 601,
+      "archivo": "601.png",
+      "url": "https://www.lubrimec.shop/img/601.png",
+      "nombre": null,
+      "kb": 195
+    },
+    {
+      "id": 1148,
+      "archivo": "1148.jpg",
+      "url": "https://www.lubrimec.shop/img/1148.jpg",
+      "nombre": null,
+      "kb": 33
     }
   ]
 }

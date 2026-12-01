@@ -161,6 +161,32 @@ async function bajarUna({ id, nombre }) {
 }
 
 /**
+ * Existencia por id, desde el endpoint `articulossinimg` (el mismo que usa el
+ * catálogo del sitio, que sí devuelve `stock`). Se cruza acá en vez de
+ * esperar que el endpoint `catalogopublico` lo traiga: así la existencia llega
+ * al JSON sin depender de volver a correr el script SQL en Oracle.
+ * Sigue la paginación `next.$ref` como useArticulos.tsx.
+ */
+async function stockPorId() {
+  const mapa = new Map();
+  const params = new URLSearchParams({ cod_empresa: "24", es_activo: "N" });
+  let url = `${API_BASE}/josegalvez/paginaweb/articulossinimg?${params}`;
+  while (url) {
+    const res = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": UA },
+      redirect: "follow",
+    });
+    if (!res.ok) throw new Error(`articulossinimg respondió ${res.status}`);
+    const data = await res.json();
+    for (const it of data.items ?? []) {
+      mapa.set(Number(it.id_articulo), Number(it.stock ?? 0));
+    }
+    url = data.next?.$ref ?? null;
+  }
+  return mapa;
+}
+
+/**
  * Guarda el catálogo en public/catalogo.json. `bajadas` es el mapa
  * id -> archivo de las imágenes que quedaron en public/img/, para apuntar
  * la URL de imagen al dominio propio cuando el archivo existe.
@@ -195,12 +221,40 @@ async function guardarCatalogo(n, bajadas) {
     }
   }
 
+  // Existencia: si el endpoint ya manda `disponible` se respeta; si no, se
+  // cruza con articulossinimg. Así el artifact siempre recibe el dato.
+  let stock = new Map();
+  const yaTraeDisponible = "disponible" in (data.productos?.[0] ?? {});
+  if (!yaTraeDisponible) {
+    try {
+      stock = await stockPorId();
+    } catch (e) {
+      console.log(`  aviso: no se pudo leer la existencia (${e.message}).`);
+    }
+  }
+
   let locales = 0;
+  let conStock = 0;
   const productos = (data.productos ?? []).map((p) => {
     const archivo = bajadas.get(p.id);
     if (archivo) locales++;
+
+    const n = stock.get(p.id);
+    // `disponible` del endpoint, o el cruce, o null si no se pudo saber
+    // (null ≠ false: "no sé" no es "agotado").
+    const disponible =
+      p.disponible !== undefined
+        ? p.disponible === true || p.disponible === "true"
+        : n !== undefined
+          ? n > 0
+          : null;
+    if (disponible === true) conStock++;
+
     return {
       ...p,
+      disponible,
+      // Se puede publicar: hay existencia Y la imagen es legible de afuera.
+      publicable: disponible === true && Boolean(archivo),
       // Si la imagen está bajada, la URL del dominio propio (la que una
       // herramienta externa puede leer). Si no, queda la de ORDS, que solo
       // funciona desde esta red.
@@ -212,14 +266,21 @@ async function guardarCatalogo(n, bajadas) {
   const salida = {
     ...data,
     nota:
-      "Catálogo para herramientas externas. imagen_local=true apunta a " +
-      "lubrimec.shop/img/ (legible desde cualquier cliente); false apunta a " +
-      "ORDS, que solo responde desde la red del negocio.",
+      "Catálogo para herramientas externas. Publicar SOLO los que tienen " +
+      "publicable=true (disponible=true y imagen_local=true). " +
+      "disponible=null significa que no se pudo verificar la existencia: no " +
+      "publicar. imagen_local=false apunta a ORDS, que solo responde desde la " +
+      "red del negocio.",
     productos,
   };
 
   await writeFile("public/catalogo.json", JSON.stringify(salida, null, 2) + "\n");
-  return { total: productos.length, locales };
+  return {
+    total: productos.length,
+    locales,
+    conStock,
+    publicables: productos.filter((p) => p.publicable).length,
+  };
 }
 
 async function main() {
@@ -294,7 +355,8 @@ async function main() {
     const bajadas = new Map(hechas.map((h) => [h.id, h.archivo]));
     const r = await guardarCatalogo(n, bajadas);
     console.log(
-      `\npublic/catalogo.json: ${r.total} producto(s), ${r.locales} con imagen en el dominio propio.`
+      `\npublic/catalogo.json: ${r.total} producto(s), ${r.conStock} con existencia, ` +
+        `${r.locales} con imagen propia -> ${r.publicables} PUBLICABLE(S).`
     );
     console.log(`  ${SITIO}/catalogo.json   (después del deploy)`);
   }
