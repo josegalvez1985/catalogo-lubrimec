@@ -219,9 +219,10 @@ async function stockPorId() {
  * la URL de imagen al dominio propio cuando el archivo existe.
  */
 async function guardarCatalogo(n, bajadas) {
-  // publicables=1: solo lo que tiene existencia y foto, que es lo único que
-  // sirve para publicar.
-  const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?publicables=1&limite=${n}`;
+  // Traer el catálogo completo para incluir todos los productos disponibles.
+  // La herramienta externa decide cuáles ya publicó y publicable indica si
+  // además hay una foto propia accesible desde el dominio.
+  const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=${n}`;
   const res = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": UA },
   });
@@ -253,18 +254,11 @@ async function guardarCatalogo(n, bajadas) {
   let stock = new Map();
   const yaTraeDisponible = "disponible" in (data.productos?.[0] ?? {});
   if (!yaTraeDisponible) {
-    try {
-      stock = await stockPorId();
-    } catch (e) {
-      console.log(`  aviso: no se pudo leer la existencia (${e.message}).`);
-    }
+    stock = await stockPorId();
   }
 
-  let locales = 0;
-  let conStock = 0;
   const todos = (data.productos ?? []).map((p) => {
     const archivo = bajadas.get(p.id);
-    if (archivo) locales++;
 
     const n = stock.get(p.id);
     // `disponible` del endpoint, o el cruce, o null si no se pudo saber
@@ -275,7 +269,6 @@ async function guardarCatalogo(n, bajadas) {
         : n !== undefined
           ? n > 0
           : null;
-    if (disponible === true) conStock++;
 
     return {
       ...p,
@@ -293,17 +286,16 @@ async function guardarCatalogo(n, bajadas) {
     };
   });
 
-  // Solo lo que se puede publicar: con existencia Y con la foto accesible
-  // desde afuera. El archivo no lleva nada más, así la herramienta que arma
-  // las publicaciones no puede elegir un producto agotado o sin imagen.
-  const productos = todos.filter((p) => p.publicable);
+  // Incluye todos los disponibles aunque todavía no tengan foto local. En ese
+  // caso imagen_publicable apunta al logo y publicable queda false: no se
+  // presenta el logo como si fuera una foto del producto.
+  const productos = todos.filter((p) => p.disponible === true);
+  const locales = productos.filter((p) => p.imagen_local).length;
 
   const salida = {
     ...data,
-    // `total` tiene que contar lo que lleva el archivo, no lo que devolvió
-    // el endpoint antes de filtrar.
     total: productos.length,
-    total_catalogo: todos.length,
+    total_catalogo: data.total ?? todos.length,
     // Logos del negocio, ya servidos por el sitio (public/): se usan para
     // ponerle la marca a la publicación. No hace falta subirlos.
     marca_negocio: {
@@ -316,10 +308,10 @@ async function guardarCatalogo(n, bajadas) {
     // los precios y la existencia pueden estar vencidos.
     actualizado: new Date().toISOString(),
     nota:
-      "Solo productos publicables: todos tienen existencia y una imagen " +
-      "legible desde cualquier cliente (lubrimec.shop/img/). Cualquiera de " +
-      "esta lista se puede publicar. Es una foto del catálogo al momento de " +
-      "`actualizado`: si pasaron días, regenerarla antes de publicar.",
+      "Incluye todos los productos con existencia. publicable es true solo " +
+      "si también tiene una foto propia en lubrimec.shop/img/; si no, " +
+      "imagen_publicable usa el logo como respaldo. Es una foto del catálogo " +
+      "al momento de `actualizado`: regenerarla antes de publicar.",
     productos,
   };
 
@@ -327,7 +319,7 @@ async function guardarCatalogo(n, bajadas) {
   return {
     total: productos.length,
     locales,
-    conStock,
+    conStock: productos.length,
     publicables: productos.filter((p) => p.publicable).length,
   };
 }
