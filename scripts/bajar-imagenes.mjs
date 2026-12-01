@@ -290,6 +290,10 @@ async function guardarCatalogo(n, bajadas) {
       viscosidad: p.viscosidad ?? null,
       precio_lista: p.precio_lista ?? null,
       precio_web: p.precio_web ?? null,
+      // Unidades en existencia. La placa de la publicación lo muestra
+      // ("N unidades disponibles"); sin este campo saldría "sin stock".
+      // Puede ser null si el endpoint confirmó `disponible` sin dar el número.
+      stock: typeof p.stock === "number" ? p.stock : n ?? null,
       // Si no está descargada, la imagen de ORDS puede no ser accesible afuera.
       imagen: archivo ? `${SITIO}/img/${archivo}` : p.imagen ?? null,
       ficha: p.ficha ?? null,

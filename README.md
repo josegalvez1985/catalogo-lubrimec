@@ -315,7 +315,8 @@ Oracle es solo la fuente: el script la consulta desde la red del negocio y guard
 
 | Campo | Qué es |
 |-------|--------|
-| `productos[]` | Solo productos con existencia confirmada. Cada objeto contiene `id`, `codigo`, `nombre`, `marca`, `rubro`, `viscosidad`, `precio_lista`, `precio_web`, `imagen`, `ficha` e `imagen_publicable` |
+| `productos[]` | Solo productos con existencia confirmada. Cada objeto contiene `id`, `codigo`, `nombre`, `marca`, `rubro`, `viscosidad`, `precio_lista`, `precio_web`, `stock`, `imagen`, `ficha` e `imagen_publicable` |
+| `productos[].stock` | Unidades en existencia, para la placa de la publicación. `null` si el endpoint confirmó la existencia sin dar el número |
 | `productos[].imagen` | Foto propia en el dominio si está descargada; de lo contrario, URL de ORDS (puede no ser accesible desde afuera) |
 | `productos[].imagen_publicable` | Foto propia pública si está descargada; si no, el logo de respaldo |
 | `descuento`, `moneda`, `generado`, `sitio`, `total` | Raíz del endpoint. `descuento` sale de `PW_CATALOGO_CONFIG` |
