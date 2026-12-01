@@ -6,15 +6,26 @@
 -- V_PW_IA_RUBROS / V_PW_IA_VISCOSIDADES (sql/asistente-vistas.sql).
 --
 -- Para qué: el catálogo del sitio es una SPA; un cliente que no ejecuta JS
--- (un artifact de Claude, un buscador con IA) no puede leerlo. Este endpoint
--- devuelve TODO el catálogo en una sola respuesta, con la URL pública de la
--- imagen de cada producto ya armada, para generar contenido sin navegar el
--- sitio.
+-- (un artifact de Claude, una herramienta de diseño) no puede leerlo. Este
+-- endpoint devuelve TODO el catálogo en una sola respuesta, con la URL de la
+-- imagen de cada producto ya armada.
+--
+-- QUIÉN LO CONSUME (importante, para no confundirse):
+--   Solo `scripts/bajar-imagenes.mjs`, que se corre a mano desde la red del
+--   negocio y guarda el resultado en `public/catalogo.json`. Con el deploy
+--   ese archivo queda en https://www.lubrimec.shop/catalogo.json, y ESA es la
+--   URL que leen el artifact y cualquier herramienta externa.
+--   Este endpoint NO lo consume nadie de afuera, y no podría: ORDS responde
+--   403 a clientes remotos (verificado: Canva falló 5/5, un sandbox externo
+--   también; desde la red del negocio devuelve 200). Es la fuente interna del
+--   archivo, no la API pública del catálogo.
 --
 -- Endpoint que queda publicado:
 --   GET /ords/josegalvez/paginaweb/catalogopublico
 --   GET /ords/josegalvez/paginaweb/catalogopublico?rubro=Aceites&limite=50
 --   GET /ords/josegalvez/paginaweb/catalogopublico?marca=Shell
+--   GET /ords/josegalvez/paginaweb/catalogopublico?publicables=1&limite=20
+--       (solo lo publicable: con existencia Y con foto)
 --
 -- Respuesta:
 --   {"generado":"2026-12-01T12:00:00Z","sitio":"https://www.lubrimec.shop",
@@ -31,10 +42,13 @@
 --     cuando el producto no tiene foto, así el cliente no pide un 404.
 --   - Precio de lista Y precio web (el de lista con el descuento aplicado):
 --     la publicación muestra el precio anterior y el actual.
---   - SIN stock ni disponibilidad: una publicidad no los muestra. Primero se
---     había puesto un "disponible" true/false; se saca a pedido del cliente
---     que arma las publicaciones. De paso, el endpoint es público y sin
---     autenticación (como todo paginaweb): así no publica nada del inventario.
+--   - `disponible` true/false (1/12/2026): el cliente que arma las
+--     publicaciones necesita filtrar y publicar solo lo que hay. Es un sí/no,
+--     NUNCA la cantidad: el número exacto es dato de inventario y el endpoint
+--     es público y sin autenticación, como todo paginaweb.
+--     (Historial: primero se puso, después se sacó para no mostrar
+--     disponibilidad en una publicidad, y ahora vuelve como filtro. Que esté
+--     en el JSON no significa que el texto publicado lo mencione.)
 --   - Incluye el código del producto, para identificarlo en la publicación.
 --   - Orden AL AZAR, distinto en cada llamada, para que las publicaciones no
 --     repitan siempre los mismos productos. Sin repetidos (DISTINCT): un id
@@ -214,6 +228,10 @@ SELECT a.id_articulo       AS id,
          WHEN a.precio_venta IS NULL THEN NULL
          ELSE ROUND(a.precio_venta * (1 - TO_NUMBER(c.descuento) / 100))
        END                 AS precio_web,
+       -- Existencia: para que el cliente filtre y publique solo lo que hay.
+       -- Es un sí/no, no la cantidad: el número es dato de inventario y una
+       -- publicidad no lo muestra.
+       CASE WHEN NVL(a.existencia, 0) > 0 THEN 'true' ELSE 'false' END AS disponible,
        CASE WHEN #COND_IMAGEN#
             THEN c.url_imagen || '/' || a.id_articulo
        END                 AS imagen,
@@ -295,6 +313,8 @@ DECLARE
   -- Solo dígitos: cualquier otra cosa cae al valor por defecto. LEAST/GREATEST
   -- acotan el trabajo por petición (?limite=0 devolvía un catálogo vacío).
   l_limite NUMBER := LEAST(GREATEST(NVL(TO_NUMBER(REGEXP_SUBSTR(:limite, '^[0-9]{1,6}$')), 2000), 1), 2000);
+  -- ?publicables=1 deja solo los que tienen existencia Y foto.
+  l_public NUMBER := CASE WHEN :publicables IN ('1', 'true', 'si', 'S') THEN 1 ELSE 0 END;
   l_total  NUMBER := 0;
   l_desc   NUMBER;
   l_sitio  VARCHAR2(200);
@@ -342,13 +362,17 @@ BEGIN
   -- productos reales distintos, con su precio.
   FOR p IN (
     SELECT id, codigo, nombre, marca, rubro, viscosidad,
-           precio_lista, precio_web, imagen, ficha
+           precio_lista, precio_web, disponible, imagen, ficha
       FROM (
         SELECT DISTINCT id, codigo, nombre, marca, rubro, viscosidad,
-               precio_lista, precio_web, imagen, ficha
+               precio_lista, precio_web, disponible, imagen, ficha
           FROM v_pw_catalogo_publico
          WHERE (l_rubro IS NULL OR UPPER(rubro) = UPPER(l_rubro))
            AND (l_marca IS NULL OR UPPER(marca) = UPPER(l_marca))
+           -- ?publicables=1: solo lo que se puede publicar (hay existencia y
+           -- tiene foto). Filtrar acá es más barato que mandar todo el
+           -- catálogo para que el cliente descarte la mayoría.
+           AND (l_public = 0 OR (disponible = 'true' AND imagen IS NOT NULL))
       )
      ORDER BY DBMS_RANDOM.VALUE
      FETCH FIRST l_limite ROWS ONLY
@@ -356,7 +380,7 @@ BEGIN
     IF l_total > 0 THEN htp.prn(','); END IF;
     l_total := l_total + 1;
 
-    -- Sin stock ni disponibilidad: una publicidad no los muestra.
+    -- `disponible` es sí/no, nunca la cantidad en stock.
     htp.prn('{"id":' || p.id);
     htp.prn(',"codigo":'       || j(p.codigo));
     htp.prn(',"nombre":'       || j(p.nombre));
@@ -365,6 +389,7 @@ BEGIN
     htp.prn(',"viscosidad":'   || j(p.viscosidad));
     htp.prn(',"precio_lista":' || NVL(TO_CHAR(p.precio_lista), 'null'));
     htp.prn(',"precio_web":'   || NVL(TO_CHAR(p.precio_web),   'null'));
+    htp.prn(',"disponible":'   || p.disponible);
     htp.prn(',"imagen":'       || j(p.imagen));
     htp.prn(',"ficha":'        || j(p.ficha));
     htp.prn('}');

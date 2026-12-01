@@ -2,6 +2,16 @@
 // queden publicadas en https://www.lubrimec.shop/img/{id}.{ext} con el
 // próximo deploy.
 //
+// DE DÓNDE LEE CADA UNO (no confundir):
+//
+//   catalogopublico (ORDS)  ->  este script  ->  public/catalogo.json
+//     ->  deploy  ->  https://www.lubrimec.shop/catalogo.json  ->  artifact
+//
+//   El artifact y cualquier herramienta externa leen SOLO la URL del dominio
+//   propio. El endpoint de Oracle es la fuente interna que alimenta el
+//   archivo cuando se corre este script desde la red del negocio; no lo
+//   consume nadie de afuera (no puede: responde 403 a clientes remotos).
+//
 // POR QUÉ EXISTE: las URLs de ORDS (paginaweb/articulosimg/{id}) no las puede
 // descargar un cliente remoto — Canva falló 5 de 5 veces, y un sandbox
 // externo da 403. Desde la red del usuario sí funcionan (verificado:
@@ -64,13 +74,14 @@ async function resolverIds() {
     if (!Number.isInteger(n) || n < 1) {
       throw new Error("--azar necesita un número entero, por ejemplo: --azar 5");
     }
-    const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=${n}`;
+    const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?publicables=1&limite=${n}`;
     const res = await fetch(url, {
       headers: { Accept: "application/json", "User-Agent": UA },
     });
     if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
     const data = await res.json();
-    // Solo los que tienen foto: pedir la imagen de uno sin foto da un 404.
+    // El endpoint ya filtró por existencia y foto; esto es una red de
+    // seguridad por si se corre contra una versión vieja del endpoint.
     const conFoto = (data.productos ?? []).filter((p) => p.imagen);
     if (conFoto.length === 0) throw new Error("Ningún producto de la tanda tiene foto.");
     return conFoto.map((p) => ({ id: p.id, nombre: p.nombre }));
@@ -85,6 +96,8 @@ async function resolverIds() {
   const ids = args
     .filter((a, i) => /^\d+$/.test(a) && !valoresDeOpcion.has(i))
     .map(Number);
+  // --catalogo solo: generar el JSON sin bajar ninguna imagen es válido.
+  if (ids.length === 0 && args.includes("--catalogo")) return [];
   if (ids.length === 0) {
     throw new Error(
       "Pasá los ids de los productos, o --azar N.\n" +
@@ -153,7 +166,9 @@ async function bajarUna({ id, nombre }) {
  * la URL de imagen al dominio propio cuando el archivo existe.
  */
 async function guardarCatalogo(n, bajadas) {
-  const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=${n}`;
+  // publicables=1: solo lo que tiene existencia y foto, que es lo único que
+  // sirve para publicar.
+  const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?publicables=1&limite=${n}`;
   const res = await fetch(url, {
     headers: { Accept: "application/json", "User-Agent": UA },
   });
