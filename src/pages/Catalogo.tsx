@@ -48,6 +48,7 @@ const Catalogo = () => {
   const [selectedArticulo, setSelectedArticulo] = useState<Articulo | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const loadMoreButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -305,6 +306,7 @@ const Catalogo = () => {
         <FilterSidebar
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          collapsed={sidebarCollapsed}
           rubros={rubrosDisponibles}
           viscosidades={viscosidadesDisponibles}
           marcas={availableMarcas}
@@ -334,6 +336,17 @@ const Catalogo = () => {
               onClick={() => setSidebarOpen(true)}
               className={`lg:hidden shrink-0 flex items-center justify-center gap-2 px-3 min-h-11 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-secondary/50 transition-colors ${focusRing}`}
               aria-label={filtrosActivosCount > 0 ? `Abrir filtros, ${filtrosActivosCount} activos` : "Abrir filtros"}
+            >
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              Filtros{filtrosActivosCount > 0 ? ` (${filtrosActivosCount})` : ""}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              className={`hidden lg:flex shrink-0 items-center justify-center gap-2 px-3 min-h-11 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-secondary/50 transition-colors ${focusRing}`}
+              aria-label={sidebarCollapsed ? "Mostrar filtros" : "Ocultar filtros"}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="catalog-filter-sidebar"
             >
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               Filtros{filtrosActivosCount > 0 ? ` (${filtrosActivosCount})` : ""}

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ChevronDown, X, SlidersHorizontal, PanelLeftClose } from "lucide-react";
+import { ChevronDown, X, SlidersHorizontal } from "lucide-react";
 
 type ExpandedSections = {
   rubro: boolean;
@@ -145,6 +145,7 @@ function ChipGroup({
 interface FilterSidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  collapsed: boolean;
   rubros: Array<{ id_rubro: number; descripcion_rubro: string }>;
   viscosidades: Array<{ id_viscosidad: number; descripcion: string }>;
   marcas: Array<{ id_marca: number; descripcion_marca: string }>;
@@ -173,6 +174,7 @@ const STOCK_OPTIONS: Array<{ value: "todos" | "stock" | "sin"; label: string }> 
 export default function FilterSidebar({
   isOpen,
   onClose,
+  collapsed,
   rubros,
   viscosidades,
   marcas,
@@ -196,7 +198,6 @@ export default function FilterSidebar({
     viscosidad: true,
     marca: true,
   });
-  const [collapsed, setCollapsed] = useState(false);
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
@@ -281,32 +282,15 @@ export default function FilterSidebar({
       </div>
 
       {/* ===================== DESKTOP: sidebar lateral ===================== */}
-      {collapsed && (
-        <button
-          onClick={() => setCollapsed(false)}
-          className="hidden lg:flex items-center gap-2 self-start mt-4 ml-2 px-4 py-2 rounded-full bg-card/60 backdrop-blur-md border border-border text-foreground hover:border-primary/40 hover:text-primary-text text-sm font-medium transition-colors shadow-sm"
-          aria-label="Mostrar filtros"
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-          Mostrar filtros
-        </button>
-      )}
-
       <aside
-        className={`hidden lg:block relative w-72 bg-card/60 backdrop-blur-md border border-border rounded-2xl m-4 overflow-y-auto ${
-          collapsed ? "lg:hidden" : ""
+        id="catalog-filter-sidebar"
+        className={`relative w-72 bg-card/60 backdrop-blur-md border border-border rounded-2xl m-4 overflow-y-auto ${
+          collapsed ? "hidden" : "hidden lg:block"
         }`}
       >
         <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-4">
             <h2 className="text-lg font-bold text-foreground">Filtros</h2>
-            <button
-              onClick={() => setCollapsed(true)}
-              className="p-2 hover:bg-secondary/50 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
-              aria-label="Ocultar filtros"
-            >
-              <PanelLeftClose className="w-5 h-5" />
-            </button>
           </div>
 
           <div className="space-y-4">

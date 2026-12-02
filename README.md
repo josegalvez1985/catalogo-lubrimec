@@ -179,7 +179,7 @@ Todos bajo `${API_BASE}/josegalvez/paginaweb/`:
 ### Catálogo (`/catalogo`)
 - Búsqueda con debounce (300ms) por descripción, marca, rubro y viscosidad. La viscosidad se normaliza (`normalizarViscosidad`: "20W50", "20w-50" y "20 w 50" son lo mismo) y se compara exacta, para que "5W40" no traiga 15W40.
 - Filtros cruzados: al seleccionar un rubro, sólo se muestran las marcas y viscosidades aplicables; ídem para viscosidad y marca.
-- Fila de chips de viscosidad deslizable arriba de la grilla; en el celular, botón "Filtros (n)" y grilla de 2 columnas.
+- Fila de chips de viscosidad deslizable arriba de la grilla; en escritorio, el botón "Filtros" muestra u oculta el panel lateral; en el celular, abre los filtros y la grilla tiene 2 columnas.
 - Paginación local con 16 artículos por carga ("Cargar más").
 - Chips de filtros activos (se toca el chip entero para quitarlo) y "Limpiar todo".
 - Cada tarjeta tiene el botón **"Agregar"** (44px, a todo el ancho) que avisa "Agregado al carrito" con la acción "Ver carrito" y, si ya está, muestra "En el carrito (n)". El nombre abre el detalle (no hay elementos interactivos anidados).
