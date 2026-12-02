@@ -301,7 +301,7 @@ const Catalogo = () => {
         </div>
       </div>
 
-      <div className="flex overflow-x-hidden max-w-7xl mx-auto">
+      <div className="flex max-w-7xl mx-auto">
         {/* Sidebar */}
         <FilterSidebar
           isOpen={sidebarOpen}
@@ -327,7 +327,7 @@ const Catalogo = () => {
         />
 
         {/* Main content */}
-        <main className="flex-1 w-full">
+        <main className="flex-1 min-w-0">
         {/* Sticky search bar */}
         <div className={`sticky top-16 z-40 pb-4 pt-3 px-4 bg-background/95 md:backdrop-blur-md transition-shadow ${isScrolled ? "border-b border-border shadow-sm" : ""}`}>
           <div className="flex items-center gap-3 mb-4">
@@ -349,7 +349,8 @@ const Catalogo = () => {
               aria-controls="catalog-filter-sidebar"
             >
               <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-              Filtros{filtrosActivosCount > 0 ? ` (${filtrosActivosCount})` : ""}
+              {sidebarCollapsed ? "Mostrar filtros" : "Ocultar filtros"}
+              {filtrosActivosCount > 0 ? ` (${filtrosActivosCount})` : ""}
             </button>
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground z-10 pointer-events-none" />

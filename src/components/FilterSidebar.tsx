@@ -284,7 +284,7 @@ export default function FilterSidebar({
       {/* ===================== DESKTOP: sidebar lateral ===================== */}
       <aside
         id="catalog-filter-sidebar"
-        className={`relative w-72 bg-card/60 backdrop-blur-md border border-border rounded-2xl m-4 overflow-y-auto ${
+        className={`sticky top-20 self-start max-h-[calc(100vh-6rem)] w-72 bg-card/60 backdrop-blur-md border border-border rounded-2xl m-4 overflow-y-auto ${
           collapsed ? "hidden" : "hidden lg:block"
         }`}
       >
