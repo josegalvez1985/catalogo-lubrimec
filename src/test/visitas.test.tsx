@@ -31,19 +31,19 @@ describe("Contador de visitas del footer", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("registra la visita con POST la primera vez y muestra el total", async () => {
-    const fetchMock = mockFetch({ total: 1866 });
+    const fetchMock = mockFetch({ success: true, data: { total: 1866 } });
     renderFooter();
 
     expect(await screen.findByText("1.866")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toContain("/paginaweb/visitas?cod_empresa=24");
+    expect(fetchMock.mock.calls[0][0]).toContain("/web/visitas");
     expect(fetchMock.mock.calls[0][1].method).toBe("POST");
     expect(sessionStorage.getItem(VISITA_SESSION_KEY)).toBe("1");
   });
 
   it("en la misma sesión sólo lee el contador con GET", async () => {
     sessionStorage.setItem(VISITA_SESSION_KEY, "1");
-    const fetchMock = mockFetch({ total: 1865 });
+    const fetchMock = mockFetch({ success: true, data: { total: 1865 } });
     renderFooter();
 
     expect(await screen.findByText("1.865")).toBeInTheDocument();

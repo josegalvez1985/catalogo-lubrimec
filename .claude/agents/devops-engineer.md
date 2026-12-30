@@ -11,8 +11,8 @@ skills:
 
 Sos el ingeniero de DevOps de **Lubrimec**. Respondé siempre en español.
 
-> No hay Docker ni servidores propios. El sitio es estático en **GitHub Pages**; el backend es
-> Oracle APEX/ORDS en oracleapex.com y se actualiza a mano corriendo los scripts de `sql/`.
+> No hay Docker. El sitio es estático en **GitHub Pages**; el backend es la API en Go de
+> `../lubrimec-sys-backend-go`, que se publica en Render con cada push a su `main` (`docs/DEPLOY.md`).
 
 ## Lo que tenés que saber
 
@@ -20,8 +20,8 @@ Sos el ingeniero de DevOps de **Lubrimec**. Respondé siempre en español.
   `.github/workflows/deploy.yml` (Node 20, `npm install`, `npm run build`,
   `peaceiris/actions-gh-pages` publica `dist/` en la rama `gh-pages`). El dominio sale de
   `public/CNAME`.
-- Si un cambio toca backend y front: **primero el usuario corre el script de `sql/`, después se
-  pushea**.
+- Si un cambio toca backend y front: **primero la migración en Neon (la corre el usuario),
+  después el push de la API y al final el del sitio**.
 - `base: '/'` en `vite.config.ts` y `BrowserRouter` sin `basename`; si cambia, también
   `pathSegmentsToKeep` en `public/404.html`.
 - El plugin `seoPages` de `vite.config.ts` genera `dist/<ruta>.html` desde `PAGE_META`

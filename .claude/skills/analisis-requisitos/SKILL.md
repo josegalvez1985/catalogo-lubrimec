@@ -1,6 +1,6 @@
 ---
 name: analisis-requisitos
-description: Procedimiento para convertir un pedido del usuario en requisitos, criterios de aceptación verificables y un plan de tareas por agente antes de implementar. Usar ante pedidos nuevos o ambiguos, cambios que tocan varias páginas o front y Oracle a la vez, o cuando hace falta aprobación antes de programar.
+description: Procedimiento para convertir un pedido del usuario en requisitos, criterios de aceptación verificables y un plan de tareas por agente antes de implementar. Usar ante pedidos nuevos o ambiguos, cambios que tocan varias páginas o front y API a la vez, o cuando hace falta aprobación antes de programar.
 ---
 
 # Análisis de requisitos
@@ -12,8 +12,8 @@ description: Procedimiento para convertir un pedido del usuario en requisitos, c
 
 ## 2. Requisitos
 - Funcionales y no funcionales (móvil, modo oscuro, rendimiento con todo el catálogo cargado, imágenes que se ven bien en WhatsApp).
-- Reglas de `CLAUDE.md` que aplican (solo venta, WhatsApp como cierre, datos centralizados, CORS simple, sin Service Worker, scripts idempotentes).
-- Datos necesarios: ¿existen en un endpoint de `paginaweb`? ¿Hace falta un script nuevo en `sql/` que corra el usuario?
+- Reglas de `CLAUDE.md` que aplican (solo venta, WhatsApp como cierre, datos centralizados, CORS simple, sin Service Worker, migraciones numeradas).
+- Datos necesarios: ¿existen en un endpoint `/web/*`? ¿Hace falta cambiar la API (`../lubrimec-sys-backend-go`) o una migración que corra el usuario?
 
 ## 3. Criterios de aceptación
 Formato "Dado / cuando / entonces", verificables. Incluir siempre:
@@ -32,4 +32,4 @@ Formato "Dado / cuando / entonces", verificables. Incluir siempre:
 |---|---|---|---|---|
 | 1 | … | … | — | … |
 
-Marcar lo que debe hacer el usuario (correr un script en APEX, aprobar textos, push). En cambios amplios, esperar aprobación del plan antes de implementar.
+Marcar lo que debe hacer el usuario (correr una migración en Neon, aprobar textos, push). En cambios amplios, esperar aprobación del plan antes de implementar.

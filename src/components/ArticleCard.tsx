@@ -61,9 +61,9 @@ const ArticleCard: React.FC<Props> = ({ articulo, searchQuery, rankBadge, onOpen
     return () => observer.disconnect();
   }, []);
 
-  // URL directa al Media Resource de ORDS — el navegador recibe la imagen como binario.
+  // La API redirige a la foto en Cloudinary.
   const showImage = articulo.tiene_imagen === 1 && !hasError;
-  const imgUrl = `${API_BASE}/josegalvez/paginaweb/articulosimg/${articulo.id_articulo}`;
+  const imgUrl = `${API_BASE}/articulos/${articulo.id_articulo}/imagen`;
 
   const stock = articulo.stock ?? 0;
   const tieneStock = stock > 0;

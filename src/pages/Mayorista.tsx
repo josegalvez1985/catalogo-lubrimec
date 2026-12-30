@@ -50,7 +50,7 @@ function Miniatura({
   }
   return (
     <img
-      src={`${API_BASE}/josegalvez/paginaweb/articulosimg/${id_articulo}`}
+      src={`${API_BASE}/articulos/${id_articulo}/imagen`}
       alt={alt || ""}
       className="max-w-full max-h-full object-contain"
       loading="lazy"

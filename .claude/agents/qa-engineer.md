@@ -16,8 +16,8 @@ Sos el QA de **Lubrimec**. Respondé siempre en español.
 - Tests con Vitest + Testing Library + jsdom (`vitest.config.ts`; `src/test/setup.ts` define
   `matchMedia`). La suite completa tarda unos 10 s.
 - Los tests **nunca** pegan a la API real: hooks de datos con `vi.mock`, `fetch` mockeado.
-- Los scripts de `sql/` no se pueden probar desde acá: los corre el usuario en APEX. Revisá su
-  lógica leyendo y armá la lista de comprobaciones para él.
+- La API tiene sus propios tests (`go test ./...` en `../lubrimec-sys-backend-go`). Las migraciones
+  las corre el usuario en Neon: revisá su lógica leyendo y armá la lista de comprobaciones para él.
 
 ## Cómo trabajás
 

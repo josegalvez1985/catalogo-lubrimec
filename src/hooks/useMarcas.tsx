@@ -9,23 +9,9 @@ export interface Marca {
 }
 
 async function fetchMarcas(): Promise<Marca[]> {
-  const all: Marca[] = [];
-  let url: string | null = `${API_BASE}/josegalvez/paginaweb/marcas`;
-  while (url) {
-    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "follow" });
-    if (!res.ok) throw new Error(`Fetch error ${res.status}`);
-    const data = await res.json().catch(() => ({}));
-    const pageItems: any[] = Array.isArray(data) ? data : data.items || [];
-    for (const item of pageItems) {
-      all.push({
-        id_marca: Number(item.id_marca),
-        descripcion_marca: item.descripcion_marca || item.descripcion || "",
-        valoracion: item.valoracion != null ? Number(item.valoracion) : null,
-      });
-    }
-    url = data.next?.$ref ?? null;
-  }
-  return all;
+  const res = await fetch(`${API_BASE}/web/marcas`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Fetch error ${res.status}`);
+  return (await res.json()).data;
 }
 
 export function useMarcas() {

@@ -121,7 +121,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
   if (!articulo) return null;
 
   const showImage = articulo.tiene_imagen === 1 && !imgError;
-  const imgUrl = `${API_BASE}/josegalvez/paginaweb/articulosimg/${articulo.id_articulo}`;
+  const imgUrl = `${API_BASE}/articulos/${articulo.id_articulo}/imagen`;
   // Sin foto real, la imagen compartida lleva el logo
   const canvasSrc = showImage ? imgUrl : lubrimecLogo;
 

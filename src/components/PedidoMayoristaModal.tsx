@@ -253,7 +253,7 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                               <div className="w-10 h-10 bg-white rounded flex items-center justify-center overflow-hidden">
                                 {item.tiene_imagen === 1 ? (
                                   <img
-                                    src={`${API_BASE}/josegalvez/paginaweb/articulosimg/${item.id_articulo}`}
+                                    src={`${API_BASE}/articulos/${item.id_articulo}/imagen`}
                                     alt=""
                                     className="max-w-full max-h-full object-contain"
                                   />

@@ -1,6 +1,6 @@
 ---
 name: pagina-react
-description: Procedimiento para crear o modificar una página, componente o hook de datos del sitio Lubrimec (React 18 + TypeScript + Tailwind + shadcn/ui + React Query). Usar al agregar una ruta, una sección, un componente reutilizable, un hook que consume ORDS o al cambiar estados de carga, error y vacío.
+description: Procedimiento para crear o modificar una página, componente o hook de datos del sitio Lubrimec (React 18 + TypeScript + Tailwind + shadcn/ui + React Query). Usar al agregar una ruta, una sección, un componente reutilizable, un hook que consume la API o al cambiar estados de carga, error y vacío.
 ---
 
 # Página o componente React en Lubrimec
@@ -23,16 +23,9 @@ description: Procedimiento para crear o modificar una página, componente o hook
 
 ```tsx
 async function fetchX(): Promise<X[]> {
-  const all: X[] = [];
-  let url: string | null = `${API_BASE}/josegalvez/paginaweb/<ruta>`;
-  while (url) {                                   // ORDS pagina: seguir next.$ref
-    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "follow" });
-    if (!res.ok) throw new Error(`Fetch error ${res.status}`);
-    const data = await res.json().catch(() => ({}));
-    for (const it of data.items || []) all.push({ ...it, id_x: Number(it.id_x) }); // ORDS puede mandar números como texto
-    url = data.next?.$ref ?? null;
-  }
-  return all;
+  const res = await fetch(`${API_BASE}/web/<ruta>`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Fetch error ${res.status}`);
+  return (await res.json()).data; // { success, message, data }, sin paginar
 }
 
 export function useX() {

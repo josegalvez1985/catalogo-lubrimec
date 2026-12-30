@@ -1,7 +1,7 @@
 // Centralizar la base URL de la API para poder cambiar backend fácilmente.
-// En desarrollo usamos el proxy de Vite por defecto (`/ords`) para evitar CORS;
-// en producción apuntamos al backend real de Oracle APEX.
-const DEFAULT_BASE = import.meta.env.MODE === "development" ? "/ords" : "https://oracleapex.com/ords";
+// En desarrollo usamos el proxy de Vite por defecto (`/api`) para evitar CORS;
+// en producción apuntamos a la API en Go (lubrimec-sys-backend-go), con la base en Neon.
+const DEFAULT_BASE = import.meta.env.MODE === "development" ? "/api" : "https://lubrimec-sys-backend-go.onrender.com";
 
 export const API_BASE = (import.meta.env.VITE_API_BASE as string) || DEFAULT_BASE;
 
@@ -16,6 +16,6 @@ export const DESCUENTO_PORCENTAJE = 40;
 export const DESCUENTO_MAYORISTA = 40;
 
 // El asistente (botón flotante con chat, src/components/Asistente.tsx).
-// Necesita sql/asistente-vistas.sql y sql/asistente.sql corridos y la clave
-// cargada: si no, el botón aparece pero responde que no está disponible.
+// Necesita ANTHROPIC_API_KEY cargada en la API: si no, el botón aparece pero
+// responde que no está disponible.
 export const ASISTENTE_HABILITADO = true;

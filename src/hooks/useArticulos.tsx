@@ -37,33 +37,16 @@ export function conPrecioWeb<T extends Articulo>(a: T): T & { precioLista: numbe
 }
 
 async function fetchArticulos(): Promise<Articulo[]> {
-  const all: Articulo[] = [];
-  const params = new URLSearchParams({ cod_empresa: "24", es_activo: "N" });
-  let url: string | null = `${API_BASE}/josegalvez/paginaweb/articulossinimg?${params.toString()}`;
-  while (url) {
-    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "follow" });
-    if (!res.ok) throw new Error(`Fetch error ${res.status}`);
-    const data = await res.json().catch(() => ({}));
-    const pageItems: any[] = Array.isArray(data) ? data : (data.items || []);
-    for (const it of pageItems) {
-      all.push({
-        ...it,
-        id_articulo: Number(it.id_articulo),
-        descripcion_articulo: it.descripcion || it.descripcion_articulo || "",
-        descripcion_marca: it.marca || it.descripcion_marca || null,
-        id_rubro: it.id_rubro != null ? Number(it.id_rubro) : null,
-        id_marca: it.id_marca != null ? Number(it.id_marca) : null,
-        id_viscosidad: it.id_viscosidad != null ? Number(it.id_viscosidad) : null,
-        moto_caja: it.moto_caja ?? it.motor_caja ?? null,
-        tiene_imagen: it.tiene_imagen ?? 0,
-        stock: it.stock != null ? Number(it.stock) : null,
-        precio: it.precio != null ? Number(it.precio) : null,
-        cantidad_vendida: it.cantidad_vendida != null ? Number(it.cantidad_vendida) : null,
-      });
-    }
-    url = data.next?.$ref ?? null;
-  }
-  return all;
+  const res = await fetch(`${API_BASE}/web/articulos`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Fetch error ${res.status}`);
+  const { data } = await res.json();
+  return data.map((it: Articulo & { descripcion: string; rubro: string; marca: string; imagen_url: string }) => ({
+    ...it,
+    descripcion_articulo: it.descripcion,
+    descripcion_rubro: it.rubro,
+    descripcion_marca: it.marca || null,
+    tiene_imagen: it.imagen_url ? 1 : 0,
+  }));
 }
 
 export function useArticulos() {

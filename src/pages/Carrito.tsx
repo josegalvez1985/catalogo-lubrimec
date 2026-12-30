@@ -17,7 +17,7 @@ function CartItemImage({ item }: { item: CartItem }) {
   }
   return (
     <img
-      src={`${API_BASE}/josegalvez/paginaweb/articulosimg/${item.id_articulo}`}
+      src={`${API_BASE}/articulos/${item.id_articulo}/imagen`}
       alt={item.descripcion_articulo}
       className="max-w-full max-h-full object-contain"
       loading="lazy"

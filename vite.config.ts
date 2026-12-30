@@ -40,18 +40,13 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
-    // Proxy para desarrollo: reenv�a /ords/* a oracleapex para evitar problemas CORS
+    // Proxy para desarrollo: /api/* va a la API en Go, sin problemas de CORS. Con API_TARGET
+    // se apunta a otra, por ejemplo http://localhost:8081.
     proxy: {
-      '/ords': {
-        target: 'https://oracleapex.com',
+      '/api': {
+        target: process.env.API_TARGET || 'https://lubrimec-sys-backend-go.onrender.com',
         changeOrigin: true,
-        // Some ORDS deployments are strict about TLS/Origin; allow insecure TLS and
-        // force Origin header to the target to reduce chance of server-side rejects.
-        secure: false,
-        headers: {
-          origin: 'https://oracleapex.com'
-        },
-        rewrite: (path) => path.replace(/^\/ords/, '/ords')
+        rewrite: (path) => path.replace(/^\/api/, '')
       }
     }
   },

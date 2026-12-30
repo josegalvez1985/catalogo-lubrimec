@@ -23,7 +23,7 @@ import { CartProvider, useCart } from "@/hooks/useCart";
 import { ListaMayoristaProvider } from "@/hooks/useListaMayorista";
 
 // Caché de 5 min: evita refetch en cada navegación/foco. Un producto nuevo
-// cargado en APEX aparece tras expirar el staleTime (~5 min) o con un reload.
+// cargado en el sistema aparece tras expirar el staleTime (~5 min) o con un reload.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

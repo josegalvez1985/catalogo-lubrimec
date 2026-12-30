@@ -323,7 +323,7 @@ export default function QuotationModal({
   const conDesc = (v: number) => (pct > 0 ? v * (1 - pct / 100) : v);
 
   const imgUrl = (id: number) =>
-    `${API_BASE}/josegalvez/paginaweb/articulosimg/${id}`;
+    `${API_BASE}/articulos/${id}/imagen`;
 
   const fechaActual = new Intl.DateTimeFormat('es-PY', {
     day: '2-digit',

@@ -1,35 +1,30 @@
 ---
 name: seguridad-app
-description: Checklist de seguridad defensiva específico de Lubrimec (API pública de ORDS sin autenticación, CORS, exposición de datos, SQL dinámico, asistente con IA y su clave, límites y gasto, XSS en el renderer de Markdown, localStorage, secretos y dependencias). Usar al revisar cambios sensibles o pedir una auditoría. Complementa a la skill integrada security-review.
+description: Checklist de seguridad defensiva específico de Lubrimec (API pública sin autenticación, CORS, exposición de datos, SQL, asistente con IA y su clave, límites y gasto, XSS en el renderer de Markdown, localStorage, secretos y dependencias). Usar al revisar cambios sensibles o pedir una auditoría. Complementa a la skill integrada security-review.
 ---
 
 # Seguridad del sitio
 
-Solo análisis defensivo sobre el repo. Nada de pruebas activas contra ORDS, oracleapex.com ni la
+Solo análisis defensivo sobre el repo. Nada de pruebas activas contra la API publicada, Neon ni la
 API de Claude. Nunca copiar un secreto a un informe.
 
-## Endpoints de ORDS (`paginaweb`, públicos y sin autenticación)
+## Endpoints `/web/*` (`internal/modulos/web` de la API, públicos y sin autenticación)
 - [ ] Devuelven solo lo que el sitio ya muestra (catálogo, precio, stock, cotizador). Nada de
       costos, clientes, IPs ni columnas internas.
-- [ ] Los POST (visitas, asistente) no escriben fuera de las tablas `PW_*` ni permiten inflar
+- [ ] Los POST (visitas, asistente) no escriben fuera de las tablas `web_*` ni permiten inflar
       contadores sin límite.
-- [ ] Ningún handler emite `Access-Control-Allow-Origin` (duplicado, el navegador rechaza la
-      respuesta).
-- [ ] Los errores de Oracle (`SQLERRM`) no llegan al cliente.
+- [ ] `CORS_ORIGENES` lista solo los sitios propios.
+- [ ] Los errores de la base no llegan al cliente (`respuesta.ErrorDB`).
+- [ ] SQL siempre con parámetros (`$1`), nunca con texto del pedido concatenado.
 
-## PL/SQL
-- [ ] `EXECUTE IMMEDIATE` / `DBMS_SQL` / `OPEN ... FOR` con texto: solo binds; nombres de objeto
-      validados (`DBMS_ASSERT` o lista blanca).
-- [ ] Sin `GRANT`s amplios ni objetos públicos nuevos; nada escribe en tablas que no son `PW_*`.
-
-## Asistente (`sql/asistente.sql`, `PKG_PW_IA`, `src/lib/asistente.ts`, `src/components/Asistente.tsx`)
-- [ ] La IA solo usa las búsquedas fijas sobre `V_PW_IA_*`: no ve tablas ni escribe SQL.
+## Asistente (`internal/modulos/web/asistente.go`, `src/lib/asistente.ts`, `src/components/Asistente.tsx`)
+- [ ] La IA solo usa las búsquedas fijas del módulo: no ve tablas ni escribe SQL.
 - [ ] El texto `guia` que manda el front no puede ampliar herramientas ni saltear límites.
 - [ ] Prompt injection desde el mensaje del usuario o desde datos de la base: no puede darle
       herramientas nuevas ni hacerle revelar la clave o la configuración.
 - [ ] Límite por dispositivo (id anónimo en `localStorage`) y tope total diario vigentes; el front
       maneja las respuestas 429/503.
-- [ ] Clave de la API solo en `PW_IA_CONFIG` (`PKG_PW_IA.fijar_clave`). Buscar en el repo y el
+- [ ] Clave de la API solo en la variable `ANTHROPIC_API_KEY` de Render. Buscar en el repo y el
       historial (`git log -p -S "sk-ant"`) sin copiar nada.
 
 ## Front

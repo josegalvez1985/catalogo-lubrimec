@@ -6,7 +6,7 @@ Sitio web e-commerce/catálogo de **LUBRIMEC**, lubricentro ubicado en San Loren
 
 ## Descripción
 
-Sitio web multi-página con landing, información institucional, catálogo de productos con búsqueda y filtros, carrito, armador de pedidos mayoristas, cotizador de aceite y filtros, formulario de contacto y un asistente con chat. Por el momento el negocio solo vende: no hay servicios de taller (cambio de aceite, mantenimiento) y el sitio no los menciona. Consume datos remotos desde una API de Oracle APEX (ORDS) y usa un fallback local de rubros, marcas y viscosidades cuando la API no está disponible; los productos no tienen fallback (mostraría precios viejos): si no cargan, la página lo dice y ofrece "Reintentar" y WhatsApp. Los pedidos y consultas se envían por WhatsApp: no hay pago en línea ni usuarios.
+Sitio web multi-página con landing, información institucional, catálogo de productos con búsqueda y filtros, carrito, armador de pedidos mayoristas, cotizador de aceite y filtros, formulario de contacto y un asistente con chat. Por el momento el negocio solo vende: no hay servicios de taller (cambio de aceite, mantenimiento) y el sitio no los menciona. Consume datos remotos desde una API propia en Go (`lubrimec-sys-backend-go`, con la base en Neon) y usa un fallback local de rubros, marcas y viscosidades cuando la API no está disponible; los productos no tienen fallback (mostraría precios viejos): si no cargan, la página lo dice y ofrece "Reintentar" y WhatsApp. Los pedidos y consultas se envían por WhatsApp: no hay pago en línea ni usuarios.
 
 ## Tecnologías
 
@@ -16,7 +16,7 @@ Sitio web multi-página con landing, información institucional, catálogo de pr
 - **React Query** (server state, caché de 5 minutos)
 - **Framer Motion** (animaciones)
 - **Lucide Icons**
-- **Oracle APEX / ORDS** de backend (scripts en `sql/`)
+- **API en Go** (`lubrimec-sys-backend-go`, en Render) con **PostgreSQL en Neon** y las fotos en Cloudinary
 
 ## Páginas y rutas
 
@@ -87,13 +87,13 @@ src/
     ├── viscosidades.ts          # Fallback local de viscosidades
     └── products.ts              # Datos de ejemplo de productos
 
-sql/                             # Scripts de Oracle (SQL Workshop > SQL Scripts)
+sql/                             # Histórico: scripts del backend anterior (Oracle). Ya no se usan
 ├── visitas.sql                  # Contador de visitas
 ├── asistente-vistas.sql         # Vistas que lee el asistente
 ├── asistente.sql                # Paquete, tablas y endpoint del asistente
 └── catalogo-publico.sql         # Endpoint catalogopublico y tabla PW_CATALOGO_CONFIG
 
-scripts/                         # Node sin dependencias, se corre a mano desde la red del negocio
+scripts/                         # Node sin dependencias, se corre a mano
 ├── bajar-imagenes.mjs           # Baja fotos a public/img/ y genera public/catalogo.json
 └── bajar-faltantes.mjs          # Corre el anterior en tandas de 50 hasta completar el catálogo
 
@@ -157,22 +157,22 @@ La base URL de la API se define en `src/lib/config.ts` con la constante `API_BAS
 
 | Archivo | Cuándo | Valor |
 |---------|--------|-------|
-| `.env.development` | `npm run dev` | `/ords` (proxy de Vite a oracleapex.com, para evitar CORS) |
-| `.env` | build de producción | `https://oracleapex.com/ords` |
+| `.env.development` | `npm run dev` | `/api` (proxy de Vite a la API, para evitar CORS). Para usar una API local: `API_TARGET=http://localhost:8081` |
+| `.env` | build de producción | `https://lubrimec-sys-backend-go.onrender.com` |
 
 Sin la variable, `config.ts` usa los mismos valores por defecto.
 
 ### Endpoints usados
 
-Todos bajo `${API_BASE}/josegalvez/paginaweb/`:
+Públicos, bajo `${API_BASE}/web/`. Responden `{ success, message, data }`, sin paginar. El detalle de campos está en `docs/ENDPOINTS.md` de `lubrimec-sys-backend-go` (módulo `internal/modulos/web`).
 
 - `GET rubros`, `GET marcas`, `GET viscosidades` — Filtros del catálogo.
-- `GET articulossinimg?cod_empresa=24&es_activo=N` — Productos (paginado con `next.$ref`).
-- `GET articulosimg/{id}` — Imagen binaria del producto.
-- `GET cotizaModelos`, `cotizaMarcas`, `aceites`, `filtroaceite/{modelo}`, `filtroaire/{modelo}`, `filtrocombustible/{modelo}`, `filtrocaja/{modelo}`, `cotizacion/...` — Cotizador. Las listas se cargan con React Query siguiendo `next.$ref` (antes se leía solo la primera página); `cotizacion/...` es un `fetch` al pedir la cotización. "No lo necesito" en un filtro manda `0` como marca de ese filtro.
-- `GET|POST visitas?cod_empresa=24` — Contador de visitas del footer, único y acumulado (`{"total"}`, arranca en 1865). El POST suma una visita y se hace una vez por sesión del navegador. Tabla y handlers en `sql/visitas.sql`.
+- `GET articulos` — Productos publicados, con precio de lista, stock y foto.
+- `GET modelos`, `marcas-aceite`, `aceites`, `filtros/{aceite|aire|combustible|caja}?modelo=`, `cotizacion?...` — Cotizador. Las listas se cargan con React Query; `cotizacion` es un `fetch` al pedir la cotización. "No lo necesito" en un filtro manda `0` como marca de ese filtro.
+- `GET|POST visitas` — Contador de visitas del footer, único y acumulado (`total`). El POST suma una visita y se hace una vez por sesión del navegador. Tabla `web_visitas`.
 - `POST asistente` — Asistente del sitio (body JSON como `text/plain`, sin preflight). Ver [Asistente](#asistente-botón-flotante-todas-las-páginas).
-- `GET catalogopublico?limite=N&rubro=&marca=&publicables=1` — Catálogo completo en una sola respuesta, sin paginar y en orden al azar. Lo llama solo `scripts/bajar-imagenes.mjs`: el sitio no lo usa y las herramientas externas no pueden leerlo (ORDS responde 403 a clientes remotos). Ver [Catálogo para herramientas externas](#catálogo-para-herramientas-externas).
+
+Fuera de `/web/`: `GET ${API_BASE}/articulos/{id}/imagen` redirige a la foto del producto en Cloudinary.
 
 ## Funcionalidades destacadas
 
@@ -206,7 +206,7 @@ Todos bajo `${API_BASE}/josegalvez/paginaweb/`:
 - **Descuento fijo del 40%** (no editable), compartido con el catálogo.
 - Las listas se cargan con React Query; si una falla se ve **Reintentar** y "Consultá por WhatsApp" (no "sin resultados").
 - Lo elegido se guarda en `sessionStorage` (`lubrimec_cotizador`, sin precios): salir y volver en la misma pestaña no lo pierde.
-- Consulta los precios y el descuento aplicado a la API de Oracle APEX.
+- Consulta los precios a la API.
 - Modal de cotización (`Dialog`) con:
   - **"Pedí estos productos por WhatsApp"**: mensaje con vehículo, aceites, filtros y total (con varios aceites, cada opción con su total para elegir una).
   - **Compartir imagen** con Web Share (`navigator.share` con el archivo); si el navegador no lo permite, descarga.
@@ -236,18 +236,18 @@ Chat para clientes: productos, precios, stock, filtros por vehículo, horarios y
 **Cómo funciona**
 
 ```
-Sitio (React)                      Oracle (ORDS + PL/SQL)                  API de Claude
-POST paginaweb/asistente ───────►  PKG_PW_IA.preguntar
+Sitio (React)                      API en Go (internal/modulos/web)        API de Claude
+POST web/asistente ─────────────►
 {pregunta, historial, pantalla,    límites del día + arma las
  dispositivo, descuento, guia}     instrucciones ─────────────────────►  messages (Haiku)
                                                     ◄── pide una búsqueda
-                                   SELECT fijo sobre V_PW_IA_* ───────►  (hasta 5 vueltas)
+                                   consulta fija a Neon ──────────────►  (hasta 5 vueltas)
                                                     ◄── texto final
 ◄──────────────────────────────    {respuesta, usadas_hoy, limite}
-                                   registra todo en PW_IA_CONSULTAS
+                                   registra todo en web_ia_consultas
 ```
 
-- **La clave de la API nunca llega al navegador**: vive en `PW_IA_CONFIG` y la usa Oracle con `APEX_WEB_SERVICE`.
+- **La clave de la API nunca llega al navegador**: es la variable `ANTHROPIC_API_KEY` de la API en Render.
 - **La IA no ve tablas ni escribe SQL.** Solo tiene cuatro búsquedas fijas que devuelven registros del catálogo público (lo mismo que ya muestra el sitio):
 
   | Búsqueda | Devuelve |
@@ -257,46 +257,32 @@ POST paginaweb/asistente ───────►  PKG_PW_IA.preguntar
   | `buscar_vehiculo` | Los modelos que conoce el cotizador |
   | `repuestos_para_vehiculo` | Los filtros compatibles con un modelo, con precio y stock |
 
-  Leen de las vistas `V_PW_IA_*` (`sql/asistente-vistas.sql`), armadas con el mismo SQL de los endpoints del catálogo y del cotizador. Los errores de Oracle no se le pasan a la IA.
-- **Lo que sabe del negocio** sale de `armarGuia()` (`src/lib/asistente.ts`), con los datos de `src/data/negocio.ts`: un cambio de horario o precio llega con el deploy, sin tocar Oracle.
+  Usan las mismas consultas que el catálogo y el cotizador. Los errores de la base no se le pasan a la IA.
+- **Lo que sabe del negocio** sale de `armarGuia()` (`src/lib/asistente.ts`), con los datos de `src/data/negocio.ts`: un cambio de horario o precio llega con el deploy, sin tocar el backend.
 - **No hay usuarios**: cada dispositivo (navegador) lleva un id anónimo en `localStorage` (`lubrimec_dispositivo`) y tiene **30 preguntas por día**. Además hay un tope total por día (100) que frena el gasto. Las que fallan no cuentan.
 - La conversación vive solo en memoria: recargar la página la borra.
-- Cada pregunta queda en `PW_IA_CONSULTAS`: dispositivo, IP, página, pregunta, respuesta, búsquedas y tokens.
+- Cada pregunta queda en `web_ia_consultas`: dispositivo, IP, página, pregunta, respuesta, búsquedas y tokens.
 
 **Ponerlo en marcha**
 
-1. SQL Workshop → SQL Scripts → `sql/asistente-vistas.sql`. Al final muestra cuántas filas tiene cada vista.
-2. SQL Scripts → `sql/asistente.sql` (idempotente).
-3. SQL Commands → cargar la clave y probar (la clave nunca va en un archivo del repo):
-   ```sql
-   BEGIN PKG_PW_IA.fijar_clave('sk-ant-...'); END;
-   BEGIN PKG_PW_IA.probar; END;
-   ```
-4. Probar las búsquedas sin gastar tokens:
-   ```sql
-   BEGIN PKG_PW_IA.probar_herramienta('buscar_productos', '{"texto":"20w50"}'); END;
-   BEGIN PKG_PW_IA.probar_herramienta('buscar_vehiculo', '{"texto":"hilux"}'); END;
-   ```
-5. `ASISTENTE_HABILITADO` (`src/lib/config.ts`) está en `true`: el botón sale en producción. Para esconderlo, `false` y push.
+1. Correr `migrations/0013_pagina_web.sql` (en `lubrimec-sys-backend-go`) en el SQL Editor de Neon.
+2. Cargar `ANTHROPIC_API_KEY` en Render. La clave nunca va en un archivo del repo. Sin ella el asistente responde 503.
+3. `ASISTENTE_HABILITADO` (`src/lib/config.ts`) está en `true`: el botón sale en producción. Para esconderlo, `false` y push.
 
-**Configuración** (`PW_IA_CONFIG`, se cambia con `UPDATE` y `COMMIT`, sin volver a correr el script): `MODELO` (`claude-haiku-5-5`), `ESFUERZO` (`low` / `medium` / `high`), `LIMITE_DISPOSITIVO` (30), `LIMITE_TOTAL` (100).
+**Configuración**: el modelo (`claude-haiku-5-5`), el esfuerzo y los límites (30 por dispositivo, 100 en total) son constantes de `internal/modulos/web/asistente.go`; cambiarlas necesita push de la API.
 
 **Costo por mes** (la cuenta de la API, US$ 5/mes, es compartida con ethos):
 
 ```sql
-SELECT TRUNC(fecha, 'MM') mes, COUNT(*) preguntas,
-       ROUND((SUM(tokens_entrada) * 0.10 + SUM(tokens_cache_leidos) * 0.01
-            + SUM(tokens_cache_escritos) * 0.125 + SUM(tokens_salida) * 0.50) / 1e6, 2) dolares
-  FROM pw_ia_consultas GROUP BY TRUNC(fecha, 'MM') ORDER BY 1;
+SELECT date_trunc('month', fecha) mes, count(*) preguntas,
+       round((sum(tokens_entrada) * 0.10 + sum(tokens_cache_leidos) * 0.01
+            + sum(tokens_cache_escritos) * 0.125 + sum(tokens_salida) * 0.50) / 1e6, 2) dolares
+  FROM web_ia_consultas GROUP BY 1 ORDER BY 1;
 ```
-
-Si se cambia un endpoint de `rubros` o `viscosidades`, o el SQL de productos o filtros, se vuelve a correr `sql/asistente-vistas.sql`.
 
 ### Catálogo para herramientas externas
 
-Las herramientas externas (artifacts de Claude, Canva) no pueden leer ORDS: desde afuera, `paginaweb` responde **403** de forma intermitente. Verificado el 01/12/2026: Canva falló 5 de 5 veces al importar imágenes y un sandbox externo también. El mismo pedido dio 200 y después 403 (probablemente rate limiting del tenant compartido). Desde la red del negocio responde 200.
-
-Por eso el catálogo se publica como archivos estáticos del propio dominio. Las herramientas leen **solo** estas URLs, nunca ORDS:
+El catálogo se publica también como archivos estáticos del propio dominio, para que las herramientas externas (artifacts de Claude, Canva) lo lean aunque la API esté dormida o caída. Leen **solo** estas URLs, nunca la API:
 
 - `https://www.lubrimec.shop/catalogo.json`
 - `https://www.lubrimec.shop/img/{archivo}`
@@ -304,39 +290,37 @@ Por eso el catálogo se publica como archivos estáticos del propio dominio. Las
 **Flujo**
 
 ```
-Oracle (ORDS)                      Red del negocio                     Dominio (tras el deploy)      Herramienta externa
-GET paginaweb/catalogopublico ───► scripts/bajar-imagenes.mjs
+API                                Tu computadora                      Dominio (tras el deploy)      Herramienta externa
+GET web/articulos ───────────────► scripts/bajar-imagenes.mjs
                                      escribe public/catalogo.json ───► /catalogo.json ───────────────► lee el catálogo
                                      baja fotos a public/img/ ───────► /img/{id}.{ext} ──────────────► usa las fotos
 ```
-
-Oracle es solo la fuente: el script la consulta desde la red del negocio y guarda el resultado en `public/`. Nadie de afuera llama al endpoint.
 
 **Qué trae `catalogo.json`**
 
 | Campo | Qué es |
 |-------|--------|
 | `productos[]` | Solo productos con existencia confirmada. Cada objeto contiene `id`, `codigo`, `nombre`, `marca`, `rubro`, `viscosidad`, `precio_lista`, `precio_web`, `stock`, `imagen`, `ficha` e `imagen_publicable` |
-| `productos[].stock` | Unidades en existencia, para la placa de la publicación. `null` si el endpoint confirmó la existencia sin dar el número |
-| `productos[].imagen` | Foto propia en el dominio si está descargada; de lo contrario, URL de ORDS (puede no ser accesible desde afuera) |
+| `productos[].stock` | Unidades en existencia, para la placa de la publicación. |
+| `productos[].imagen` | Foto propia en el dominio si está descargada; de lo contrario, la URL en Cloudinary |
 | `productos[].imagen_publicable` | Foto propia pública si está descargada; si no, el logo de respaldo |
-| `descuento`, `moneda`, `generado`, `sitio`, `total` | Raíz del endpoint. `descuento` sale de `PW_CATALOGO_CONFIG` |
+| `descuento`, `moneda`, `generado`, `sitio`, `total` | Datos generales. `descuento` sale de `DESCUENTO_PORCENTAJE` |
 | `marca_negocio` | Nombre, logo (`/lubrimec-logo.png`), logo cuadrado (`/icon-512.png`) y sitio |
 | `actualizado`, `nota` | Fecha de generación (ISO) y las reglas de publicación |
 
-`total` cuenta los productos disponibles incluidos en el archivo; `total_catalogo` informa el total que devolvió el endpoint antes del filtro de disponibilidad. `--catalogo 2000` incluye el catálogo completo (el endpoint limita a 2000).
+`total` cuenta los productos disponibles incluidos en el archivo; `total_catalogo` informa el total de artículos publicados, con y sin existencia. `--catalogo 2000` incluye el catálogo completo.
 
 **Instrucciones para el artefacto diario**
 
-- Leer `https://www.lubrimec.shop/catalogo.json` con una consulta sin caché y usar `actualizado` para comprobar la frescura. No consultar ORDS.
+- Leer `https://www.lubrimec.shop/catalogo.json` con una consulta sin caché y usar `actualizado` para comprobar la frescura. No consultar la API.
 - Todos los productos del arreglo ya tienen existencia confirmada. Para la imagen usar `imagen_publicable`; si apunta al logo, el catálogo todavía no tiene una foto propia descargada para ese artículo.
 - Excluir los IDs del historial antes de asignar productos a los slots de 17:00 y 20:00. No repetir IDs; si no quedan candidatos válidos, dejar los slots vacíos e informar que no hay productos nuevos.
 
 **Cómo se regenera: qué correr según qué cambió**
 
-Todo esto se corre **desde la red del negocio** (ORDS responde 403, o nada, a clientes remotos) y desde la raíz del repo. Node, sin dependencias.
+Todo esto se corre desde la raíz del repo. Node, sin dependencias.
 
-| Qué cambió en Oracle | Comando | Baja fotos |
+| Qué cambió en el sistema | Comando | Baja fotos |
 |---|---|---|
 | **Precio, nombre, stock**, o entró/salió un producto | `node scripts/bajar-imagenes.mjs --catalogo 2000` | No |
 | **Hay artículos nuevos sin foto** local | `node scripts/bajar-faltantes.mjs` | Sí, las que falten |
@@ -351,7 +335,7 @@ Opciones de `bajar-imagenes.mjs`:
 |--------|----------|
 | `ids...` | Baja esas fotos a `public/img/{id}.{ext}` (la extensión sale del Content-Type). Tope de 50 por tanda; avisa si una pasa 300 KB. Sobrescribe, y si la foto cambió de formato borra la versión vieja |
 | `--azar N` | Baja N fotos de productos al azar |
-| `--catalogo N` | Escribe `public/catalogo.json` con hasta N productos (el endpoint topea en 2000) |
+| `--catalogo N` | Escribe `public/catalogo.json` con hasta N productos, más los que ya tienen foto propia |
 | `--reset` | Vacía `public/img/` antes de bajar. **No usarlo**: ver el aviso de abajo |
 
 Opciones de `bajar-faltantes.mjs` (parte en tandas de 50, reanudable: si se corta, volver a correrlo sigue donde quedó):
@@ -360,7 +344,7 @@ Opciones de `bajar-faltantes.mjs` (parte en tandas de 50, reanudable: si se cort
 |--------|----------|
 | *(sin opciones)* | Baja solo las fotos que faltan y regenera `catalogo.json` al final |
 | `--tandas N` | Hace N tandas y para, para probar sin bajar cientos |
-| `--todas` | No saltea las que ya están: refresca una foto que cambió en Oracle |
+| `--todas` | No saltea las que ya están: refresca una foto que cambió en el sistema |
 
 Después de correr cualquiera: revisar la consola, `git status`, `git ls-files public/img` (**tiene que listar los archivos**: si sale vacío los binarios no entraron y las URLs van a dar 404), commit y push a `main` (eso publica en producción). Al terminar el deploy, comprobar que `https://www.lubrimec.shop/catalogo.json` tenga `actualizado` de hoy y que una foto responda 200.
 
@@ -378,19 +362,7 @@ node -e "const c=require('./public/catalogo.json');console.log('con stock:',c.pr
 
 El script detecta las fotos que ya existen en `public/img/`, aunque no se vuelvan a pasar como argumentos. Si no hay foto propia local, `imagen_publicable` apunta al logo de respaldo.
 
-**Descuento duplicado.** El 40% está en dos lugares: `DESCUENTO_PORCENTAJE` en `src/lib/config.ts` (lo que ve el cliente) y `PW_CATALOGO_CONFIG` (clave `DESCUENTO`, en Oracle; la vista la lee para `precio_web` y `descuento`). Si se desincronizan, las publicaciones muestran un precio distinto al del sitio. Para cambiarlo, cambiar los dos y correr en SQL Commands:
-
-```sql
-UPDATE pw_catalogo_config SET valor = '40' WHERE clave = 'DESCUENTO';
-COMMIT;
-```
-
-El endpoint lee el valor en cada llamada, pero el archivo es una foto: después hay que regenerar `catalogo.json`.
-
-**Puesta en marcha (Oracle)**
-
-1. `sql/asistente-vistas.sql` tiene que estar corrido: el script usa `V_PW_IA_RUBROS` y `V_PW_IA_VISCOSIDADES`.
-2. SQL Scripts → `sql/catalogo-publico.sql`. Es idempotente: si `PW_CATALOGO_CONFIG` ya existe, no la toca.
+**Descuento.** El 40% está en un solo lugar, `DESCUENTO_PORCENTAJE` en `src/lib/config.ts`: el script lo lee de ahí. El archivo es una foto: si cambia, hay que regenerar `catalogo.json`.
 
 ### Diseño y accesibilidad
 - **Tokens de color** en `src/index.css` (claro y oscuro) y `tailwind.config.ts`, con contraste AA (≥ 4,5:1):
@@ -409,7 +381,7 @@ El endpoint lee el valor en cada llamada, pero el archivo es una foto: después 
 - En el celular, `backdrop-blur` y `hover:scale` solo desde `md:` (rendimiento en gama baja).
 
 ### Datos y caché
-- **React Query** con caché de 5 minutos (`staleTime`) y 10 en memoria (`gcTime`), sin recargar al volver a la pestaña: un producto nuevo cargado en APEX aparece a los ~5 minutos o al recargar.
+- **React Query** con caché de 5 minutos (`staleTime`) y 10 en memoria (`gcTime`), sin recargar al volver a la pestaña: un producto nuevo cargado en el sistema aparece a los ~5 minutos o al recargar.
 - Las imágenes de productos se guardan en memoria solo mientras la pestaña está abierta (`src/lib/imageCache.ts`).
 - **No hay Service Worker.** `public/sw.js` es un "kill switch" que se auto-desinstala y borra cualquier caché de PWA antigua en dispositivos que ya la tenían instalada; `src/main.tsx` también desregistra Service Workers previos y limpia `caches` al cargar.
 - En `localStorage` se guardan: el tema (`lubrimec-theme`), el carrito (`lubrimec_cart`), el pedido mayorista (`lubrimec_lista_mayorista` y `lubrimec_mayorista_cliente`) el id del dispositivo para el asistente (`lubrimec_dispositivo`) y dónde se dejó el botón del asistente (`lubrimec_asistente_boton`). En `sessionStorage`, si la visita ya se contó y lo elegido en el Cotizador (`lubrimec_cotizador`: solo ids, cantidades y unidad, nunca precios), para que no se pierda al salir y volver en la misma pestaña.
@@ -420,9 +392,9 @@ El sitio se despliega automáticamente en GitHub Pages mediante GitHub Actions (
 
 Se sirve en la raíz del dominio: `base: '/'` en `vite.config.ts` y `BrowserRouter` sin `basename`. Si algún día se sirve en un subdirectorio, hay que cambiar los dos y `pathSegmentsToKeep` en `public/404.html`.
 
-Los scripts de `sql/` no se despliegan solos: se corren a mano en APEX.
+La API se publica aparte: cada push a `main` de `lubrimec-sys-backend-go` la despliega en Render, y sus migraciones se corren a mano en Neon. Si un cambio toca las dos partes, primero la migración, después la API y al final el sitio. Render tiene que permitir `https://www.lubrimec.shop` en `CORS_ORIGENES`. En el plan gratis, la API se apaga a los 15 minutos sin uso y el primer pedido siguiente tarda cerca de un minuto.
 
-`public/catalogo.json` y `public/img/` también son estáticos: Vite los copia a `dist/` sin configuración y el deploy los publica en `/catalogo.json` y `/img/`. El build **no** los regenera ni baja las fotos: `scripts/bajar-imagenes.mjs` se corre a mano (ver [Catálogo para herramientas externas](#catálogo-para-herramientas-externas)). Automatizarlo en GitHub Actions sería un error: el runner es un cliente remoto que probablemente reciba el 403 de ORDS, y un build que falla bloquea el deploy del sitio entero.
+`public/catalogo.json` y `public/img/` también son estáticos: Vite los copia a `dist/` sin configuración y el deploy los publica en `/catalogo.json` y `/img/`. El build **no** los regenera ni baja las fotos: `scripts/bajar-imagenes.mjs` se corre a mano (ver [Catálogo para herramientas externas](#catálogo-para-herramientas-externas)).
 
 ### Routing en GitHub Pages (404 SPA)
 
@@ -445,9 +417,9 @@ La sesión principal hace de coordinadora: decide qué agentes intervienen, les 
 |---|---|---|---|
 | `ux-ui-designer` | opus | solo lectura | Auditoría y propuesta UX/UI antes de programar |
 | `frontend-developer` | sonnet | edita | Páginas, componentes, hooks y estilos |
-| `backend-developer` | sonnet | edita `sql/` | Scripts PL/SQL y handlers ORDS idempotentes |
-| `database-architect` | opus | solo lectura | Tablas, vistas, índices y consultas en Oracle |
-| `api-specialist` | sonnet | edita docs y tipos | Contratos de `paginaweb` y su consumo en los hooks |
+| `backend-developer` | sonnet | edita la API | Rutas `/web/*` en Go y sus migraciones (`lubrimec-sys-backend-go`) |
+| `database-architect` | opus | solo lectura | Tablas, vistas, índices y consultas en Neon |
+| `api-specialist` | sonnet | edita docs y tipos | Contratos de `/web/*` y su consumo en los hooks |
 | `qa-engineer` | sonnet | edita tests | Reproducir errores, verificar, correr y escribir tests |
 | `security-engineer` | opus | solo lectura | CORS, exposición de datos, clave y abuso del asistente |
 | `devops-engineer` | sonnet | edita config | Build, workflow de GitHub Pages, dominio, rutas y SEO |
@@ -460,16 +432,16 @@ La sesión principal hace de coordinadora: decide qué agentes intervienen, les 
 | Skill | Cuándo |
 |---|---|
 | `pagina-react` | Crear o modificar una página, componente o hook |
-| `plsql-ords` | Escribir o cambiar un script de `sql/` o un endpoint ORDS |
+| `plsql-ords` | Histórico: scripts del backend anterior en Oracle |
 | `analisis-requisitos` | Convertir un pedido en requisitos y tareas antes de implementar |
 | `depuracion-sistematica` | Investigar un error (tabla de fallas conocidas del proyecto) |
 | `registrar-decision` | Dejar por escrito una decisión o regla nueva en `CLAUDE.md` |
 | `preparar-publicacion` | Antes de un push a `main` (que publica en producción) |
 | `validar-cambios` | Al terminar un cambio: qué correr, qué no se puede verificar y cómo reportarlo |
-| `seguridad-app` | Checklist de seguridad del sitio (ORDS público, asistente y su clave, front, secretos) |
+| `seguridad-app` | Checklist de seguridad del sitio (API pública, asistente y su clave, front, secretos) |
 | `documentar-cambios` | Dónde y cómo documentar un cambio ya verificado |
 
-Reglas que el equipo respeta: valida con `tsc`, `eslint` sobre los archivos tocados y `npm run test`; los scripts de `sql/` los corre el usuario en APEX, nunca Claude; sin commit ni push sin pedido explícito (un push a `main` publica).
+Reglas que el equipo respeta: valida con `tsc`, `eslint` sobre los archivos tocados y `npm run test`; las migraciones las corre el usuario en Neon, nunca Claude; sin commit ni push sin pedido explícito (un push a `main` publica).
 
 ## Notas adicionales
 

@@ -1,9 +1,11 @@
 ---
 name: plsql-ords
-description: Procedimiento para escribir o cambiar scripts Oracle de Lubrimec en sql/ (tablas PW_*, vistas, paquetes y handlers ORDS del módulo paginaweb). Usar al crear o modificar un endpoint, una tabla o vista, el paquete PKG_PW_IA del asistente, o al revisar un script antes de que el usuario lo corra en APEX.
+description: HISTÓRICO, no usar para cambios nuevos. Cómo eran los scripts Oracle de Lubrimec en sql/ (backend anterior). Hoy el backend es la API en Go de ../lubrimec-sys-backend-go con Neon. Consultar solo para entender un script viejo de sql/.
 ---
 
-# Scripts PL/SQL y endpoints ORDS
+# Scripts PL/SQL y endpoints ORDS (histórico)
+
+> Desde el 30/12/2026 el sitio usa la API en Go (`../lubrimec-sys-backend-go`, módulo `internal/modulos/web`) con Neon. Nada de lo que sigue aplica a cambios nuevos.
 
 El usuario corre los scripts en **APEX > SQL Workshop > SQL Scripts**, esquema `JOSEGALVEZ`. Claude nunca los ejecuta. Referencia completa y simple: `sql/visitas.sql`. Referencia grande (paquete, configuración, llamadas a la API de Claude): `sql/asistente.sql`.
 

@@ -28,12 +28,10 @@ function marcarVisitaRegistrada() {
 async function fetchVisitas(): Promise<Visitas> {
   // Los navegadores automatizados (crawlers con headless Chrome) no suman.
   const registrar = !visitaYaRegistrada() && !navigator.webdriver;
-  const params = new URLSearchParams({ cod_empresa: "24" });
-  const url = `${API_BASE}/josegalvez/paginaweb/visitas?${params.toString()}`;
 
   // POST sin body y sólo con Accept: es una petición "simple" para CORS, así
-  // el navegador no manda preflight OPTIONS a ORDS.
-  const res = await fetch(url, {
+  // el navegador no manda preflight OPTIONS.
+  const res = await fetch(`${API_BASE}/web/visitas`, {
     method: registrar ? "POST" : "GET",
     headers: { Accept: "application/json" },
     cache: "no-store",
@@ -41,7 +39,7 @@ async function fetchVisitas(): Promise<Visitas> {
   if (!res.ok) throw new Error(`Fetch error ${res.status}`);
   if (registrar) marcarVisitaRegistrada();
 
-  const data = await res.json();
+  const { data } = await res.json();
   return { total: Number(data.total) || 0 };
 }
 

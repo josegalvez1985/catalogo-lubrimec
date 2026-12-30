@@ -38,45 +38,24 @@ import type { RankBadge } from "@/lib/salesRanking";
 import { API_BASE, DESCUENTO_PORCENTAJE, WHATSAPP_NUMBER } from "@/lib/config";
 
 
-// CORS Proxy para desarrollo (comentar en producción)
-const CORS_PROXY = "https://cors-anywhere.herokuapp.com/";
-const USE_CORS_PROXY = false; // Cambiar a true si hay problemas CORS
+const BASE_URL = `${API_BASE}/web`;
 
-const BASE_URL = `${API_BASE}/josegalvez/paginaweb`;
-const getProxiedUrl = (url: string) =>
-  USE_CORS_PROXY ? `${CORS_PROXY}${url}` : url;
-
-const MODELOS_ENDPOINT = getProxiedUrl(`${BASE_URL}/cotizaModelos`);
-const VISCOSIDADES_ENDPOINT = getProxiedUrl(`${BASE_URL}/viscosidades`);
-const MARCAS_ENDPOINT = getProxiedUrl(`${BASE_URL}/cotizaMarcas`);
-const ACEITES_ENDPOINT = getProxiedUrl(`${BASE_URL}/aceites`);
-const FILTRO_ACEITE_ENDPOINT = getProxiedUrl(`${BASE_URL}/filtroaceite`);
-const FILTRO_AIRE_ENDPOINT = getProxiedUrl(`${BASE_URL}/filtroaire`);
-const FILTRO_COMBUSTIBLE_ENDPOINT = getProxiedUrl(`${BASE_URL}/filtrocombustible`);
-const FILTRO_CAJA_ENDPOINT = getProxiedUrl(`${BASE_URL}/filtrocaja`);
-const COTIZACION_ENDPOINT = getProxiedUrl(BASE_URL);
-
-type ApiModelo = { modelo: string | null };
-type ApiResponse = { items: ApiModelo[] };
 type ApiViscosidad = {
   id_viscosidad: number;
   descripcion: string;
   motor_caja: string;
 };
-type ViscosidadesResponse = { items: ApiViscosidad[] };
 type ApiMarca = {
   aceite: string;
   id_marca: number;
   valoracion?: number | null;
 };
-type MarcasResponse = { items: ApiMarca[] };
 type ApiAceite = {
   articulo: string;
   id_articulo: number;
   cantidad_vendida?: number;
   valoracion?: number | null;
 };
-type AceitesResponse = { items: ApiAceite[] };
 
 type ApiFiltroAceite = {
   descripcion: string;
@@ -85,7 +64,6 @@ type ApiFiltroAceite = {
   cantidad_vendida?: number;
   valoracion?: number | null;
 };
-type FiltroAceiteResponse = { items: ApiFiltroAceite[] };
 type ApiFiltroAire = {
   descripcion: string;
   id_marca: number;
@@ -93,7 +71,6 @@ type ApiFiltroAire = {
   cantidad_vendida?: number;
   valoracion?: number | null;
 };
-type FiltroAireResponse = { items: ApiFiltroAire[] };
 type ApiFiltroCombustible = {
   descripcion: string;
   id_marca: number;
@@ -101,7 +78,6 @@ type ApiFiltroCombustible = {
   cantidad_vendida?: number;
   valoracion?: number | null;
 };
-type FiltroCombustibleResponse = { items: ApiFiltroCombustible[] };
 type ApiFiltroCaja = {
   descripcion: string;
   id_marca: number;
@@ -109,7 +85,6 @@ type ApiFiltroCaja = {
   cantidad_vendida?: number;
   valoracion?: number | null;
 };
-type FiltroCajaResponse = { items: ApiFiltroCaja[] };
 
 type TipoServicio = "motor" | "caja";
 type Existencia = "stock" | "todos";
@@ -157,19 +132,12 @@ type RawCotizacionItem = {
   filtro_aceite: number;
   filtro_aire: number;
   filtro_combustible: number;
-  total: string;
+  total: number;
   total_descuento: number;
-  cantidad: string;
+  cantidad: number;
   id_articulo: number;
   stock: number;
-  descuento: string;
-};
-
-type RawCotizacionResponse = { items: RawCotizacionItem[] };
-
-const parseMonto = (s: string | number): number => {
-  if (typeof s === "number") return s;
-  return Number(String(s).replace(/[^\d-]/g, "")) || 0;
+  descuento: number;
 };
 
 const listaNombres = (nombres: string[]) => (
@@ -188,24 +156,16 @@ const fmtGs = (n: number) => `Gs. ${new Intl.NumberFormat("es-PY").format(Math.r
 const LITROS_POR_GALON = 3.785;
 const fmtEquiv = (n: number) => new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(n);
 
-// Sigue la paginación de ORDS (next.$ref), igual que los hooks de src/hooks/.
-async function fetchItems<T>(url: string): Promise<T[]> {
-  const all: T[] = [];
-  let next: string | null = url;
-  while (next) {
-    const res = await fetch(next, { headers: { Accept: "application/json" }, redirect: "follow" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json().catch(() => ({}));
-    all.push(...(data.items || []));
-    next = data.next?.$ref ?? null;
-  }
-  return all;
+async function fetchLista<T>(url: string): Promise<T[]> {
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()).data;
 }
 
-function useFiltrosModelo<T>(endpoint: string, clave: string, modelo: string | null) {
+function useFiltrosModelo<T>(tipo: string, modelo: string | null) {
   return useQuery<T[]>({
-    queryKey: ["cotizador", clave, modelo],
-    queryFn: () => fetchItems<T>(`${endpoint}/${encodeURIComponent(modelo as string)}`),
+    queryKey: ["cotizador", "filtros", tipo, modelo],
+    queryFn: () => fetchLista<T>(`${BASE_URL}/filtros/${tipo}?${new URLSearchParams({ modelo: modelo as string })}`),
     enabled: !!modelo,
     retry: 1,
   });
@@ -444,16 +404,12 @@ export default function Cotizador() {
   const modelosQ = useQuery<string[]>({
     queryKey: ["cotizador", "modelos"],
     queryFn: async () =>
-      (await fetchItems<ApiModelo>(MODELOS_ENDPOINT))
-        .map((i) => i.modelo)
-        .filter((m): m is string => !!m && m.trim().length > 0)
-        .map((m) => m.trim())
-        .sort((a, b) => a.localeCompare(b, "es")),
+      (await fetchLista<string>(`${BASE_URL}/modelos`)).sort((a, b) => a.localeCompare(b, "es")),
     retry: 1,
   });
   const viscQ = useQuery<ApiViscosidad[]>({
     queryKey: ["cotizador", "viscosidades"],
-    queryFn: () => fetchItems<ApiViscosidad>(VISCOSIDADES_ENDPOINT),
+    queryFn: () => fetchLista<ApiViscosidad>(`${BASE_URL}/viscosidades`),
     retry: 1,
   });
   const modelos: string[] = modelosQ.data ?? VACIO;
@@ -464,18 +420,20 @@ export default function Cotizador() {
 
   const viscosidadDesc =
     viscosidades.find((v) => v.id_viscosidad === selectedViscosidad)?.descripcion ?? null;
-  const existenciaParam = existencia === "stock" ? 1 : 0;
+  const conStock = existencia === "stock" ? "S" : "N";
   const marcasQ = useQuery<ApiMarca[]>({
-    queryKey: ["cotizador", "marcas", existenciaParam, viscosidadDesc],
-    queryFn: () => fetchItems<ApiMarca>(`${MARCAS_ENDPOINT}/${existenciaParam}/${viscosidadDesc}`),
-    enabled: !!viscosidadDesc,
+    queryKey: ["cotizador", "marcas", conStock, selectedViscosidad],
+    queryFn: () => fetchLista<ApiMarca>(`${BASE_URL}/marcas-aceite?con_stock=${conStock}&id_viscosidad=${selectedViscosidad}`),
+    enabled: !!selectedViscosidad,
     retry: 1,
   });
   const aceitesQ = useQuery<ApiAceite[]>({
-    queryKey: ["cotizador", "aceites", existenciaParam, viscosidadDesc, selectedMarca],
+    queryKey: ["cotizador", "aceites", conStock, selectedViscosidad, selectedMarca],
     queryFn: () =>
-      fetchItems<ApiAceite>(`${ACEITES_ENDPOINT}/${existenciaParam}/${viscosidadDesc}/${selectedMarca}`),
-    enabled: !!viscosidadDesc && !!selectedMarca,
+      fetchLista<ApiAceite>(
+        `${BASE_URL}/aceites?con_stock=${conStock}&id_viscosidad=${selectedViscosidad}&id_marca=${selectedMarca}`
+      ),
+    enabled: !!selectedViscosidad && !!selectedMarca,
     retry: 1,
   });
   const marcas: ApiMarca[] = marcasQ.data ?? VACIO;
@@ -483,14 +441,10 @@ export default function Cotizador() {
   const marcasLoading = marcasQ.isLoading;
   const aceitesLoading = aceitesQ.isLoading;
 
-  const filtrosAceiteQ = useFiltrosModelo<ApiFiltroAceite>(FILTRO_ACEITE_ENDPOINT, "filtroaceite", selected);
-  const filtrosAireQ = useFiltrosModelo<ApiFiltroAire>(FILTRO_AIRE_ENDPOINT, "filtroaire", selected);
-  const filtrosCombustibleQ = useFiltrosModelo<ApiFiltroCombustible>(
-    FILTRO_COMBUSTIBLE_ENDPOINT,
-    "filtrocombustible",
-    selected
-  );
-  const filtrosCajaQ = useFiltrosModelo<ApiFiltroCaja>(FILTRO_CAJA_ENDPOINT, "filtrocaja", selected);
+  const filtrosAceiteQ = useFiltrosModelo<ApiFiltroAceite>("aceite", selected);
+  const filtrosAireQ = useFiltrosModelo<ApiFiltroAire>("aire", selected);
+  const filtrosCombustibleQ = useFiltrosModelo<ApiFiltroCombustible>("combustible", selected);
+  const filtrosCajaQ = useFiltrosModelo<ApiFiltroCaja>("caja", selected);
   const filtrosAceite: ApiFiltroAceite[] = filtrosAceiteQ.data ?? VACIO;
   const filtrosAire: ApiFiltroAire[] = filtrosAireQ.data ?? VACIO;
   const filtrosCombustible: ApiFiltroCombustible[] = filtrosCombustibleQ.data ?? VACIO;
@@ -660,17 +614,17 @@ export default function Cotizador() {
 
     const items = rawCotizacionItems.map((it) => ({
       id: it.id_articulo,
-      nombre: it.articulo.replace(/-\d+$/, "").trim(),
+      nombre: it.articulo,
       modelo: it.modelo,
       precioAceite: it.total_aceite,
       filtroAceite: it.filtro_aceite || undefined,
       filtroAire: it.filtro_aire || undefined,
       filtroCombustible: it.filtro_combustible || undefined,
       filtroCaja: it.filtro_caja || undefined,
-      total: parseMonto(it.total),
-      descuentoMonto: parseMonto(it.descuento),
+      total: it.total,
+      descuentoMonto: it.descuento,
       totalConDescuento: it.total_descuento,
-      imagenUrl: `${BASE_URL}/articulosimg/${it.id_articulo}`,
+      imagenUrl: `${API_BASE}/articulos/${it.id_articulo}/imagen`,
       cantidad_vendida: aceites.find((a) => a.id_articulo === it.id_articulo)?.cantidad_vendida,
     }));
 
@@ -749,26 +703,24 @@ export default function Cotizador() {
     // Alias del state (se sombrea más abajo por un const local llamado "aceites")
     const aceitesDisponibles = aceites;
     try {
-      const viscosidadDesc = filteredViscosidades.find(
-        (v) => v.id_viscosidad === selectedViscosidad
-      )?.descripcion || "";
-
-      // Convertir tipoServicio a formato Oracle: 'motor' → 'M', 'caja' → 'C'
-      const tipoServicioOracle = tipoServicio === "motor" ? "M" : "C";
-      const existenciaParam = existencia === "stock" ? "1" : "0";
-      const idAceitesParam = selectedAceites.join(",");
-      const litrosParam = cantidadLitros || "4";
-      const galonesParam = cantidadGalones || "1";
+      const tipoParam = tipoServicio === "motor" ? "M" : "C";
       const descuentoParam = DESCUENTO_PORCENTAJE;
 
-      // El endpoint matchea el modelo CON espacios (igual que los endpoints de filtros)
-      const modeloParam = selected;
-
-      // Orden del endpoint:
-      // /:idMarcaFiltroCombustible/:modelo/:cantidadGalon/:cantidadLitros/:idMarcaFiltroCaja/:idMarcaFiltroAire/:existencia/:tipoServicio/:idAceites/:viscosidad/:idMarcaFiltroAceite/:descuento
-      const pathParams = `${selectedFiltroCombustible || "0"}/${encodeURIComponent(modeloParam)}/${galonesParam}/${litrosParam}/${selectedFiltroCaja || "0"}/${selectedFiltroAire || "0"}/${existenciaParam}/${tipoServicioOracle}/${encodeURIComponent(idAceitesParam)}/${encodeURIComponent(viscosidadDesc)}/${selectedFiltro || "0"}/${descuentoParam}`;
-
-      const url = `${COTIZACION_ENDPOINT}/cotizacion/${pathParams}`;
+      const params = new URLSearchParams({
+        modelo: selected,
+        tipo: tipoParam,
+        aceites: selectedAceites.join(","),
+        con_stock: conStock,
+        litros: cantidadLitros || "4",
+        galones: cantidadGalones || "1",
+        descuento: String(descuentoParam),
+        // 0: sin ese filtro ("No lo necesito")
+        filtro_aceite: String(selectedFiltro || 0),
+        filtro_aire: String(selectedFiltroAire || 0),
+        filtro_combustible: String(selectedFiltroCombustible || 0),
+        filtro_caja: String(selectedFiltroCaja || 0),
+      });
+      const url = `${BASE_URL}/cotizacion?${params}`;
 
       // Realizar solicitud con timeout
       const controller = new AbortController();
@@ -785,13 +737,13 @@ export default function Cotizador() {
         throw err;
       }
 
-      const raw: RawCotizacionResponse = await res.json();
+      const items: RawCotizacionItem[] = (await res.json()).data;
 
       // Detectar aceites seleccionados que la API no pudo cotizar (sin precio/stock cargado)
-      const idsDevueltos = (raw.items || []).map((it) => it.id_articulo);
+      const idsDevueltos = items.map((it) => it.id_articulo);
       const idsFaltantes = selectedAceites.filter((id) => !idsDevueltos.includes(id));
 
-      if (!raw.items || raw.items.length === 0) {
+      if (items.length === 0) {
         throw new Error("Respuesta sin datos de cotización");
       }
 
@@ -799,7 +751,7 @@ export default function Cotizador() {
       if (idsFaltantes.length > 0) {
         const nombresFaltantes = aceitesDisponibles
           .filter((a) => idsFaltantes.includes(a.id_articulo))
-          .map((a) => a.articulo.replace(/-\d+$/, "").trim());
+          .map((a) => a.articulo);
         toast.warning("Algunos productos no se pudieron cotizar", {
           description: (
             <>
@@ -815,20 +767,20 @@ export default function Cotizador() {
         });
       }
 
-      const first = raw.items[0];
+      const first = items[0];
 
-      const aceitesCotizados = raw.items.map((it) => {
-        const totalLista = parseMonto(it.total);
+      const aceitesCotizados = items.map((it) => {
+        const totalLista = it.total;
         const aceiteSrc = aceitesDisponibles.find((a) => a.id_articulo === it.id_articulo);
         return {
           id: it.id_articulo,
-          nombre: it.articulo.replace(/-\d+$/, "").trim(),
+          nombre: it.articulo,
           // Precio del aceite solo (lista). El descuento fijo (DESCUENTO_PORCENTAJE) se aplica en el front.
           precioBase: it.total_aceite,
           precioDescuento: descuentoParam > 0 ? it.total_aceite * (1 - descuentoParam / 100) : it.total_aceite,
           // Total del item con filtros: lista (it.total) y con descuento calculado en el front.
           totalLista,
-          totalDescuento: descuentoParam > 0 ? totalLista * (1 - descuentoParam / 100) : parseMonto(it.total_descuento),
+          totalDescuento: descuentoParam > 0 ? totalLista * (1 - descuentoParam / 100) : it.total_descuento,
           stock: it.stock,
           unidad: it.cod_unidad_medida,
           valoracion: aceiteSrc?.valoracion ?? valoracionMarcaSel,
@@ -836,7 +788,7 @@ export default function Cotizador() {
       });
 
       const filtros: NonNullable<CotizacionAPIResponse["resultado"]>["filtros"] = {};
-      if (tipoServicioOracle === "M") {
+      if (tipoParam === "M") {
         if (first.filtro_aceite > 0 && selectedFiltro) {
           const f = filtrosAceite.find((x) => x.id_marca === selectedFiltro);
           filtros.aceite = { id: selectedFiltro, idArticulo: f?.id_articulo, nombre: f?.descripcion || "Filtro de aceite", precio: first.filtro_aceite, valoracion: f?.valoracion ?? valoracionPorMarca.get(selectedFiltro) ?? null, rankBadge: computeRankBadges(filtrosAceite.map(x => ({ id_articulo: x.id_marca, cantidad_vendida: x.cantidad_vendida }))).get(selectedFiltro) };
@@ -849,14 +801,14 @@ export default function Cotizador() {
           const f = filtrosCombustible.find((x) => x.id_marca === selectedFiltroCombustible);
           filtros.combustible = { id: selectedFiltroCombustible, idArticulo: f?.id_articulo, nombre: f?.descripcion || "Filtro de combustible", precio: first.filtro_combustible, valoracion: f?.valoracion ?? valoracionPorMarca.get(selectedFiltroCombustible) ?? null, rankBadge: computeRankBadges(filtrosCombustible.map(x => ({ id_articulo: x.id_marca, cantidad_vendida: x.cantidad_vendida }))).get(selectedFiltroCombustible) };
         }
-      } else if (tipoServicioOracle === "C") {
+      } else if (tipoParam === "C") {
         if (first.filtro_caja > 0 && selectedFiltroCaja) {
           const f = filtrosCaja.find((x) => x.id_marca === selectedFiltroCaja);
           filtros.caja = { id: selectedFiltroCaja, idArticulo: f?.id_articulo, nombre: f?.descripcion || "Filtro de caja", precio: first.filtro_caja, valoracion: f?.valoracion ?? valoracionPorMarca.get(selectedFiltroCaja) ?? null, rankBadge: computeRankBadges(filtrosCaja.map(x => ({ id_articulo: x.id_marca, cantidad_vendida: x.cantidad_vendida }))).get(selectedFiltroCaja) };
         }
       }
 
-      const aceitesSum = raw.items.reduce((s, it) => s + (it.total_aceite || 0), 0);
+      const aceitesSum = items.reduce((s, it) => s + (it.total_aceite || 0), 0);
       const filtrosSum =
         (filtros.aceite?.precio || 0) +
         (filtros.aire?.precio || 0) +
@@ -865,7 +817,7 @@ export default function Cotizador() {
       const sinDescuento = aceitesSum + filtrosSum;
       const conDescuento = descuentoParam > 0
         ? Math.round(sinDescuento * (1 - descuentoParam / 100))
-        : raw.items.reduce((s, it) => s + parseMonto(it.total_descuento), 0) + filtrosSum;
+        : items.reduce((s, it) => s + it.total_descuento, 0) + filtrosSum;
 
       const data: CotizacionAPIResponse = {
         resultado: {
@@ -879,7 +831,7 @@ export default function Cotizador() {
         },
       };
 
-      setRawCotizacionItems(raw.items);
+      setRawCotizacionItems(items);
       setCotizacionAPI(data);
 
       // Construir quotationData con items aquí para asegurar que tengan datos
@@ -897,7 +849,7 @@ export default function Cotizador() {
         viscosidad: filteredViscosidades.find(v => v.id_viscosidad === selectedViscosidad)?.descripcion || "",
         marca: marcaSeleccionada?.aceite || "",
         valoracion_marca: valoracionMarca,
-        aceites: raw.items.map(it => it.articulo.replace(/-\d+$/, "").trim()),
+        aceites: items.map(it => it.articulo),
         filtros: {
           aceite: filtrosAceite.find((f) => f.id_marca === selectedFiltro)?.descripcion,
           aire: filtrosAire.find((f) => f.id_marca === selectedFiltroAire)?.descripcion,
@@ -905,11 +857,11 @@ export default function Cotizador() {
           caja: filtrosCaja.find((f) => f.id_marca === selectedFiltroCaja)?.descripcion,
         },
         descuento: descuentoParam,
-        items: raw.items.map((it) => {
+        items: items.map((it) => {
           const aceiteSrc = aceitesDisponibles.find((a) => a.id_articulo === it.id_articulo);
           return {
             id: it.id_articulo,
-            nombre: it.articulo.replace(/-\d+$/, "").trim(),
+            nombre: it.articulo,
             modelo: it.modelo,
             viscosidad: it.viscosidad,
             precioAceite: it.total_aceite,
@@ -917,10 +869,10 @@ export default function Cotizador() {
             filtroAire: it.filtro_aire || undefined,
             filtroCombustible: it.filtro_combustible || undefined,
             filtroCaja: it.filtro_caja || undefined,
-            total: parseMonto(it.total),
-            descuentoMonto: parseMonto(it.descuento),
+            total: it.total,
+            descuentoMonto: it.descuento,
             totalConDescuento: it.total_descuento,
-            imagenUrl: `${BASE_URL}/articulosimg/${it.id_articulo}`,
+            imagenUrl: `${API_BASE}/articulos/${it.id_articulo}/imagen`,
             cantidad_vendida: aceiteSrc?.cantidad_vendida,
             valoracion: aceiteSrc?.valoracion ?? valoracionMarca,
             rankBadge: aceiteBadges.get(it.id_articulo),
@@ -951,7 +903,7 @@ export default function Cotizador() {
         } else if (e.message === "Respuesta sin datos de cotización") {
           const nombres = aceites
             .filter((a) => selectedAceites.includes(a.id_articulo))
-            .map((a) => a.articulo.replace(/-\d+$/, "").trim());
+            .map((a) => a.articulo);
           titulo = "No se pudo cotizar alguno de los productos seleccionados";
           detalle = (
             <>
@@ -2095,7 +2047,7 @@ export default function Cotizador() {
             .filter((a) => selectedAceites.includes(a.id_articulo))
             .map((a) => ({
               id: a.id_articulo,
-              nombre: a.articulo.replace(/-\d+$/, "").trim(),
+              nombre: a.articulo,
               precioBruto: precioBrutoPorId.get(a.id_articulo) ?? null,
               valoracion: a.valoracion ?? valoracionMarcaSel,
             }))}

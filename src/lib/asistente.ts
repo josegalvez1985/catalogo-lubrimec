@@ -1,8 +1,8 @@
 /**
  * El asistente del sitio: un chat en un botón flotante, en todas las páginas.
- * Contrato del backend: sql/asistente.sql.
+ * Contrato del backend: internal/modulos/web/asistente.go (lubrimec-sys-backend-go).
  *
- * La IA corre en Oracle (PKG_PW_IA, que llama a la API de Claude): la clave
+ * A la IA la llama nuestra API en Go (que usa la API de Claude): la clave
  * nunca llega al navegador. Acá solo se manda la pregunta con lo que el
  * backend no sabe —la conversación, la página abierta, el descuento vigente y
  * la guía del sitio— y se muestra la respuesta.
@@ -21,7 +21,7 @@ import { useSyncExternalStore } from "react";
 import { API_BASE, DESCUENTO_MAYORISTA, DESCUENTO_PORCENTAJE, WHATSAPP_NUMBER } from "@/lib/config";
 import { DIRECCION, HORARIOS, MAPA_URL, PREGUNTAS_FRECUENTES, TELEFONO } from "@/data/negocio";
 
-export const ASISTENTE_URL = `${API_BASE}/josegalvez/paginaweb/asistente`;
+export const ASISTENTE_URL = `${API_BASE}/web/asistente`;
 export const DISPOSITIVO_KEY = "lubrimec_dispositivo";
 
 export type MensajeIA = {
@@ -132,7 +132,7 @@ export async function preguntar(texto: string, pantalla: string) {
 
   try {
     // text/plain y sin headers propios: es una petición "simple" para CORS,
-    // así el navegador no manda preflight OPTIONS a ORDS (igual que visitas).
+    // así el navegador no manda preflight OPTIONS (igual que visitas).
     const res = await fetch(ASISTENTE_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
@@ -147,18 +147,16 @@ export async function preguntar(texto: string, pantalla: string) {
       }),
     });
     const r = (await res.json().catch(() => ({}))) as {
-      respuesta?: string;
-      usadas_hoy?: number;
-      limite?: number;
+      data?: { respuesta?: string; usadas_hoy?: number; limite?: number };
       message?: string;
     };
     if (!res.ok) {
       throw new Error(r.message || "El asistente no está disponible en este momento. Probá en un rato.");
     }
     fijar({
-      mensajes: [...estado.mensajes, { id: nuevoId(), rol: "asistente", texto: String(r.respuesta ?? "") }],
-      usadasHoy: r.usadas_hoy ?? null,
-      limite: r.limite ?? null,
+      mensajes: [...estado.mensajes, { id: nuevoId(), rol: "asistente", texto: String(r.data?.respuesta ?? "") }],
+      usadasHoy: r.data?.usadas_hoy ?? null,
+      limite: r.data?.limite ?? null,
     });
   } catch (e) {
     const texto =
@@ -190,7 +188,7 @@ export function reintentar(pantalla: string) {
 /**
  * Lo que la IA sabe del negocio y de cómo se usa el sitio. Se arma con los
  * mismos datos que muestran Contacto y el Footer (src/data/negocio.ts), así
- * que un cambio de horario llega con el deploy, sin tocar Oracle.
+ * que un cambio de horario llega con el deploy, sin tocar el backend.
  * Tiene que salir igual en cada pregunta: el backend la cachea.
  */
 export function armarGuia(): string {

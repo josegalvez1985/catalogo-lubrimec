@@ -8,19 +8,9 @@ export interface Rubro {
 }
 
 async function fetchRubros(): Promise<Rubro[]> {
-  const all: Rubro[] = [];
-  let url: string | null = `${API_BASE}/josegalvez/paginaweb/rubros`;
-  while (url) {
-    const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "follow" });
-    if (!res.ok) throw new Error(`Fetch error ${res.status}`);
-    const data = await res.json().catch(() => ({}));
-    const pageItems = data.items || [];
-    for (const it of pageItems) {
-      all.push({ ...it, id_rubro: Number(it.id_rubro) });
-    }
-    url = data.next?.$ref ?? null;
-  }
-  return all;
+  const res = await fetch(`${API_BASE}/web/rubros`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Fetch error ${res.status}`);
+  return (await res.json()).data;
 }
 
 export function useRubros() {

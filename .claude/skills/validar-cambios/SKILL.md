@@ -1,6 +1,6 @@
 ---
 name: validar-cambios
-description: Qué validaciones existen en Lubrimec y cómo correrlas (type-check, ESLint sobre los archivos tocados, Vitest, build), qué no se puede verificar desde acá (los scripts de sql/, el flujo contra ORDS real, el deploy) y cómo reportarlo con honestidad. Usar al terminar cualquier cambio de código, antes de entregar o de pedir un push.
+description: Qué validaciones existen en Lubrimec y cómo correrlas (type-check, ESLint sobre los archivos tocados, Vitest, build), qué no se puede verificar desde acá (las migraciones en Neon, el flujo contra la API publicada, el deploy) y cómo reportarlo con honestidad. Usar al terminar cualquier cambio de código, antes de entregar o de pedir un push.
 ---
 
 # Validar un cambio
@@ -25,10 +25,9 @@ pueden perder cambios locales).
 
 ## Lo que NO se puede verificar desde acá — decirlo siempre
 
-- **Que un script de `sql/` compile y funcione**: lo corre el usuario en SQL Workshop. Revisarlo
-  leyendo y dejarle qué mirar (errores de compilación, consulta de verificación antes/después, y si
-  hay que volver a correr `sql/asistente-vistas.sql`).
-- **El flujo real contra ORDS**: los tests nunca pegan a la API real; `npm run dev` usa el proxy de
+- **Que una migración funcione en Neon**: la corre el usuario. Revisarla leyendo y dejarle una consulta
+  de verificación. La API se valida en su repo (`go vet`, `go build`, `go test`).
+- **El flujo real contra la API**: los tests nunca pegan a la API real; `npm run dev` usa el proxy de
   Vite hacia producción.
 - **El deploy**: un push a `main` publica; se verifica después con `gh run list` y en
   https://www.lubrimec.shop.
@@ -49,7 +48,7 @@ Para cambios de interfaz, una lista concreta para el usuario:
 | ESLint (archivos tocados) | … |
 | `npm run test` | ✅ N tests / ❌ … |
 | `npm run build` | … / no corrido (motivo) |
-| `sql/` | no verificable acá: correr en APEX y revisar … |
+| Migración en Neon | la corre el usuario: revisar … |
 | Manual | pendiente para el usuario: … |
 
 "No verificado" es una respuesta válida.

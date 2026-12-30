@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { ListaMayoristaProvider } from "@/hooks/useListaMayorista";
 import Mayorista from "@/pages/Mayorista";
 
-// Los hooks de datos pegan a la API de APEX: acá sólo nos interesa que el
+// Los hooks de datos pegan a la API: acá sólo nos interesa que el
 // armado del pedido funcione, así que los reemplazamos por datos fijos.
 vi.mock("@/hooks/useArticulos", () => ({
   useArticulos: () => ({

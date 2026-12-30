@@ -8,15 +8,9 @@ export interface Viscosidad {
 }
 
 async function fetchViscosidades(): Promise<Viscosidad[]> {
-  const url = `${API_BASE}/josegalvez/paginaweb/viscosidades`;
-  const res = await fetch(url, { headers: { Accept: "application/json" }, redirect: "follow" });
+  const res = await fetch(`${API_BASE}/web/viscosidades`, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Fetch error ${res.status}`);
-  const data = await res.json().catch(() => ({}));
-  const pageItems: any[] = Array.isArray(data) ? data : data.items || [];
-  return pageItems.map((item) => ({
-    id_viscosidad: Number(item.id_viscosidad),
-    descripcion: item.descripcion || "",
-  }));
+  return (await res.json()).data;
 }
 
 export function useViscosidades() {

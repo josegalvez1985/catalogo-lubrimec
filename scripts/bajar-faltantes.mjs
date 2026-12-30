@@ -1,8 +1,8 @@
 // Baja en tandas de 50 todas las fotos del catálogo que todavía no están en
 // public/img/, respetando el tope por corrida de bajar-imagenes.mjs.
 //
-// Se corre DESDE LA RED DEL NEGOCIO: lee ORDS, que responde 403 (o nada) a
-// clientes remotos. Al terminar deja public/catalogo.json regenerado.
+// Lee la API (lubrimec-sys-backend-go). Al terminar deja public/catalogo.json
+// regenerado.
 //
 // USO:
 //   node scripts/bajar-faltantes.mjs              (las que falten)
@@ -21,7 +21,7 @@ const args = process.argv.slice(2);
 const iT = args.indexOf("--tandas");
 const maxTandas = iT !== -1 ? Number(args[iT + 1]) : Infinity;
 // --todas vuelve a bajar también las que ya están, para refrescar una foto
-// que cambió en Oracle (bajar-imagenes.mjs sobrescribe y limpia la vieja).
+// que cambió en el sistema (bajar-imagenes.mjs sobrescribe y limpia la vieja).
 const todasDeNuevo = args.includes("--todas");
 
 async function idsLocales() {

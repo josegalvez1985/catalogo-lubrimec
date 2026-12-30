@@ -1,4 +1,4 @@
-// Baja imágenes de productos desde ORDS y las deja en public/img/, para que
+// Baja imágenes de productos desde la API y las deja en public/img/, para que
 // queden publicadas en https://www.lubrimec.shop/img/{id}.{ext} con el
 // próximo deploy.
 //
@@ -10,24 +10,20 @@
 //
 // DE DÓNDE LEE CADA UNO (no confundir):
 //
-//   catalogopublico (ORDS)  ->  este script  ->  public/catalogo.json
+//   /web/articulos (API)  ->  este script  ->  public/catalogo.json
 //     ->  deploy  ->  https://www.lubrimec.shop/catalogo.json  ->  artifact
 //
 //   El artifact y cualquier herramienta externa leen SOLO la URL del dominio
-//   propio. El endpoint de Oracle es la fuente interna que alimenta el
-//   archivo cuando se corre este script desde la red del negocio; no lo
-//   consume nadie de afuera (no puede: responde 403 a clientes remotos).
+//   propio, no la API.
 //
 // INSTRUCCIONES PARA EL ARTIFACT:
 //   Todos los productos incluidos tienen existencia confirmada. Excluir los
 //   ids del historial y usar imagen_publicable; si no hay una foto propia
 //   descargada, esa URL apunta al logo de respaldo.
 //
-// POR QUÉ EXISTE: las URLs de ORDS (paginaweb/articulosimg/{id}) no las puede
-// descargar un cliente remoto — Canva falló 5 de 5 veces, y un sandbox
-// externo da 403. Desde la red del usuario sí funcionan (verificado:
-// HTTP 200, image/png). Así que la descarga se hace acá y las imágenes se
-// sirven después desde el dominio propio, que cualquier herramienta lee.
+// POR QUÉ EXISTE: las herramientas externas (Canva, artifacts) leen archivos
+// estáticos del dominio propio, que responden siempre, aunque la API esté
+// dormida o caída.
 //
 // USO:
 //   node scripts/bajar-imagenes.mjs 197 334 176 216 192
@@ -37,24 +33,22 @@
 //                                                    con 40 productos al azar)
 //
 // --catalogo N guarda los productos disponibles en public/catalogo.json, para
-// que quede en https://www.lubrimec.shop/catalogo.json. Mismo motivo que las
-// imágenes: un artifact o cualquier herramienta remota no puede leer ORDS,
-// pero sí el dominio propio. El JSON contiene solo los campos útiles para
-// publicaciones; imagen_publicable usa el logo como respaldo si la foto
-// propia todavía no está subida.
+// que quede en https://www.lubrimec.shop/catalogo.json. El JSON contiene solo
+// los campos útiles para publicaciones; imagen_publicable usa el logo como
+// respaldo si la foto propia todavía no está subida.
 //
 // Las imágenes de public/img/ son TEMPORALES: son la tanda de la campaña que
 // se está armando, no un espejo del catálogo (hay 500+ productos con foto).
-// El sitio sigue mostrando las imágenes desde ORDS: este script no cambia
+// El sitio sigue mostrando las imágenes desde la API: este script no cambia
 // nada del front.
 
-import { writeFile, mkdir, readdir, unlink } from "node:fs/promises";
+import { writeFile, mkdir, readdir, readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
 // La base de la API y el dominio, como en src/lib/config.ts y
 // src/lib/seo.ts. No se repiten valores del negocio: solo estas dos URLs,
 // que son las mismas que usa el sitio.
-const API_BASE = "https://oracleapex.com/ords";
+const API_BASE = "https://lubrimec-sys-backend-go.onrender.com";
 const SITIO = "https://www.lubrimec.shop";
 const DIR = "public/img";
 
@@ -75,6 +69,25 @@ const EXT_POR_TIPO = {
   "image/gif": "gif",
 };
 
+/** Catálogo publicado completo, con precio de lista, stock y foto. */
+async function traerArticulos() {
+  const res = await fetch(`${API_BASE}/web/articulos`, {
+    headers: { Accept: "application/json", "User-Agent": UA },
+  });
+  if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
+  return (await res.json()).data;
+}
+
+/** Copia de la lista en orden al azar. */
+function alAzar(lista) {
+  const l = [...lista];
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+}
+
 const args = process.argv.slice(2);
 const reset = args.includes("--reset");
 
@@ -86,17 +99,9 @@ async function resolverIds() {
     if (!Number.isInteger(n) || n < 1) {
       throw new Error("--azar necesita un número entero, por ejemplo: --azar 5");
     }
-    const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?publicables=1&limite=${n}`;
-    const res = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": UA },
-    });
-    if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
-    const data = await res.json();
-    // El endpoint ya filtró por existencia y foto; esto es una red de
-    // seguridad por si se corre contra una versión vieja del endpoint.
-    const conFoto = (data.productos ?? []).filter((p) => p.imagen);
-    if (conFoto.length === 0) throw new Error("Ningún producto de la tanda tiene foto.");
-    return conFoto.map((p) => ({ id: p.id, nombre: p.nombre }));
+    const conFoto = (await traerArticulos()).filter((a) => a.stock > 0 && a.imagen_url);
+    if (conFoto.length === 0) throw new Error("Ningún producto con existencia tiene foto.");
+    return alAzar(conFoto).slice(0, n).map((a) => ({ id: a.id_articulo, nombre: a.descripcion }));
   }
 
   // Los números que son el valor de una opción (--catalogo 40) no son ids.
@@ -157,7 +162,7 @@ async function vaciarCarpeta() {
 }
 
 async function bajarUna({ id, nombre }) {
-  const res = await fetch(`${API_BASE}/josegalvez/paginaweb/articulosimg/${id}`, {
+  const res = await fetch(`${API_BASE}/articulos/${id}/imagen`, {
     headers: { Accept: "image/*", "User-Agent": UA },
   });
 
@@ -204,30 +209,11 @@ async function bajarUna({ id, nombre }) {
   };
 }
 
-/**
- * Existencia por id, desde el endpoint `articulossinimg` (el mismo que usa el
- * catálogo del sitio, que sí devuelve `stock`). Se cruza acá en vez de
- * esperar que el endpoint `catalogopublico` lo traiga: así la existencia llega
- * al JSON sin depender de volver a correr el script SQL en Oracle.
- * Sigue la paginación `next.$ref` como useArticulos.tsx.
- */
-async function stockPorId() {
-  const mapa = new Map();
-  const params = new URLSearchParams({ cod_empresa: "24", es_activo: "N" });
-  let url = `${API_BASE}/josegalvez/paginaweb/articulossinimg?${params}`;
-  while (url) {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json", "User-Agent": UA },
-      redirect: "follow",
-    });
-    if (!res.ok) throw new Error(`articulossinimg respondió ${res.status}`);
-    const data = await res.json();
-    for (const it of data.items ?? []) {
-      mapa.set(Number(it.id_articulo), Number(it.stock ?? 0));
-    }
-    url = data.next?.$ref ?? null;
-  }
-  return mapa;
+/** El descuento vigente, el mismo que ve el cliente en el sitio. */
+async function leerDescuento() {
+  const m = (await readFile("src/lib/config.ts", "utf8")).match(/DESCUENTO_PORCENTAJE = (\d+)/);
+  if (!m) throw new Error("No se encontró DESCUENTO_PORCENTAJE en src/lib/config.ts");
+  return Number(m[1]);
 }
 
 /**
@@ -236,91 +222,50 @@ async function stockPorId() {
  * la URL de imagen al dominio propio cuando el archivo existe.
  */
 async function guardarCatalogo(n, bajadas) {
-  // Traer el catálogo completo para incluir todos los productos disponibles.
-  // La herramienta externa decide cuáles ya publicó; el archivo solo incluye
-  // productos con existencia confirmada.
-  const url = `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=${n}`;
-  const res = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": UA },
-  });
-  if (!res.ok) throw new Error(`El catálogo respondió ${res.status}`);
-  const data = await res.json();
+  const [articulos, descuento] = await Promise.all([traerArticulos(), leerDescuento()]);
 
-  // El catálogo viene al azar, así que puede no traer los productos cuyas
-  // imágenes se acaban de bajar. Se los agrega: son los que la herramienta
-  // externa va a poder ilustrar.
-  const recibidos = new Set((data.productos ?? []).map((p) => p.id));
-  const faltantes = [...bajadas.keys()].filter((id) => !recibidos.has(id));
-  if (faltantes.length > 0) {
-    const res2 = await fetch(
-      `${API_BASE}/josegalvez/paginaweb/catalogopublico?limite=2000`,
-      { headers: { Accept: "application/json", "User-Agent": UA } }
-    );
-    if (res2.ok) {
-      const todo = await res2.json();
-      const porId = new Map((todo.productos ?? []).map((p) => [p.id, p]));
-      for (const id of faltantes) {
-        const p = porId.get(id);
-        if (p) data.productos.unshift(p); // primero: son los que tienen foto local
-      }
-    }
-  }
-
-  // Existencia: `disponible` del endpoint decide si el producto entra; el
-  // cruce con articulossinimg aporta las unidades.
-  // Se consulta siempre: `disponible` dice si hay existencia, pero no cuántas
-  // unidades, y la placa de la publicación muestra el número. Si falla, se
-  // sigue sin el dato antes que abortar la corrida entera.
-  let stock = new Map();
-  try {
-    stock = await stockPorId();
-  } catch (e) {
-    console.log(`  Aviso: no se pudo leer el stock (${e.message}). El catálogo queda sin ese campo.`);
-  }
+  // Los que ya tienen foto propia entran siempre: son los que la herramienta
+  // externa puede ilustrar. El resto completa al azar hasta n.
+  const mezclados = alAzar(articulos);
+  const elegidos = new Set(mezclados.slice(0, n));
+  for (const a of articulos) if (bajadas.has(a.id_articulo)) elegidos.add(a);
 
   const productos = [];
   let locales = 0;
-  for (const p of data.productos ?? []) {
-    const archivo = bajadas.get(p.id);
-
-    const n = stock.get(p.id);
-    // `disponible` del endpoint, o el cruce, o null si no se pudo saber
-    // (null ≠ false: "no sé" no es "agotado").
-    const disponible =
-      p.disponible !== undefined
-        ? p.disponible === true || p.disponible === "true"
-        : n !== undefined
-          ? n > 0
-          : null;
-
-    if (disponible !== true) continue;
+  for (const a of elegidos) {
+    // El archivo incluye solo productos con existencia confirmada.
+    if (!(a.stock > 0)) continue;
+    const archivo = bajadas.get(a.id_articulo);
     if (archivo) locales += 1;
 
     productos.push({
-      id: p.id,
-      codigo: p.codigo ?? null,
-      nombre: p.nombre ?? null,
-      marca: p.marca ?? null,
-      rubro: p.rubro ?? null,
-      viscosidad: p.viscosidad ?? null,
-      precio_lista: p.precio_lista ?? null,
-      precio_web: p.precio_web ?? null,
-      // Unidades en existencia. La placa de la publicación lo muestra
-      // ("N unidades disponibles"); sin este campo saldría "sin stock".
-      // Puede ser null si el endpoint confirmó `disponible` sin dar el número.
-      stock: typeof p.stock === "number" ? p.stock : n ?? null,
-      // Si no está descargada, la imagen de ORDS puede no ser accesible afuera.
-      imagen: archivo ? `${SITIO}/img/${archivo}` : p.imagen ?? null,
-      ficha: p.ficha ?? null,
+      id: a.id_articulo,
+      codigo: a.codigo_oem || null,
+      nombre: a.descripcion,
+      marca: a.marca || null,
+      rubro: a.rubro || null,
+      viscosidad: a.viscosidad || null,
+      precio_lista: a.precio,
+      precio_web: a.precio != null ? Math.round(a.precio * (1 - descuento / 100)) : null,
+      // Unidades en existencia: la placa de la publicación lo muestra
+      // ("N unidades disponibles").
+      stock: a.stock,
+      imagen: archivo ? `${SITIO}/img/${archivo}` : a.imagen_url || null,
+      ficha: `${SITIO}/catalogo?q=${encodeURIComponent(a.descripcion)}`,
       // La foto propia si está local; si no, el logo como respaldo.
       imagen_publicable: archivo ? `${SITIO}/img/${archivo}` : `${SITIO}/lubrimec-logo.png`,
     });
   }
 
+  const ahora = new Date().toISOString();
   const salida = {
-    ...data,
+    generado: ahora,
+    sitio: SITIO,
+    descuento,
+    moneda: "PYG",
+    productos,
     total: productos.length,
-    total_catalogo: data.total ?? (data.productos ?? []).length,
+    total_catalogo: articulos.length,
     // Logos del negocio, ya servidos por el sitio (public/): se usan para
     // ponerle la marca a la publicación. No hace falta subirlos.
     marca_negocio: {
@@ -331,13 +276,12 @@ async function guardarCatalogo(n, bajadas) {
     },
     // Cuándo se armó este archivo. No se actualiza solo: si pasaron días,
     // los precios y la existencia pueden estar vencidos.
-    actualizado: new Date().toISOString(),
+    actualizado: ahora,
     nota:
       "Incluye solo productos con existencia confirmada y conserva los campos " +
       "necesarios para publicaciones. imagen_publicable usa una foto propia " +
       "si está disponible en lubrimec.shop/img/; si no, usa el logo. Es una " +
       "foto del catálogo al momento de `actualizado`: regenerarla antes de publicar.",
-    productos,
   };
 
   await writeFile("public/catalogo.json", JSON.stringify(salida, null, 2) + "\n");
@@ -386,7 +330,7 @@ async function main() {
       JSON.stringify(
         {
           generado: new Date().toISOString(),
-          nota: "Tanda temporal para herramientas externas (Canva). El sitio usa las imágenes de ORDS.",
+          nota: "Tanda temporal para herramientas externas (Canva). El sitio usa las imágenes de la API.",
           imagenes: hechas.map(({ id, archivo, url, nombre, kb }) => ({ id, archivo, url, nombre, kb })),
         },
         null,
