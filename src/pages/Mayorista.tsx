@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -186,6 +186,9 @@ function FilaArticulo({
           ) : (
             <span className="text-xs font-medium text-muted-foreground">Sin stock — a pedido</span>
           )}
+          {articulo.precio != null && articulo.precioLista != null && articulo.precioLista > articulo.precio && (
+            <span className="rounded bg-promo px-1.5 py-0.5 text-xs font-extrabold text-promo-foreground whitespace-nowrap">{DESCUENTO_MAYORISTA}% OFF</span>
+          )}
         </div>
         {superaStock && (
           <p className="text-xs font-medium text-warning mt-0.5">
@@ -229,7 +232,10 @@ function FilaArticulo({
               <span className="hidden sm:inline">Agregar</span>
             </span>
             {articulo.precio != null && (
-              <span className="sm:hidden text-sm font-bold text-primary-text tabular-nums">
+              <span className="sm:hidden text-right text-sm font-bold text-primary-text tabular-nums">
+                {articulo.precioLista != null && articulo.precioLista > articulo.precio && (
+                  <span className="block text-xs font-normal text-muted-foreground line-through">Gs. {fmt(articulo.precioLista)}</span>
+                )}
                 Gs. {fmt(articulo.precio)}
               </span>
             )}
@@ -349,7 +355,7 @@ function PanelPedido({ onVerPedido }: { onVerPedido: () => void }) {
             <span>Precio de lista</span>
             <span className="tabular-nums line-through">Gs. {fmt(totalLista)}</span>
           </div>
-          <div className="flex items-center justify-between text-xs font-semibold text-success">
+          <div className="flex items-center justify-between rounded-md bg-promo px-2 py-1 text-sm font-extrabold text-promo-foreground">
             <span>Ahorro {DESCUENTO_MAYORISTA}%</span>
             <span className="tabular-nums">− Gs. {fmt(totalLista - totalPrecio)}</span>
           </div>
@@ -390,7 +396,7 @@ export default function Mayorista() {
   const { articulos, loading, error, refetch, fetching } = useArticulos();
   const { rubros } = useRubros();
   const { marcas } = useMarcas();
-  const { items, addItem, setCantidad, getCantidad, totalLineas, totalPrecio } = useListaMayorista();
+  const { items, addItem, setCantidad, getCantidad, restore, totalLineas, totalPrecio } = useListaMayorista();
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -420,6 +426,26 @@ export default function Mayorista() {
       })),
     [articulos]
   );
+
+  // El pedido se guarda con sus precios: al abrir la página se comparan con los
+  // actuales (una sola vez), como hace el carrito. Si no, un pedido viejo
+  // conservaría el descuento anterior.
+  const preciosRevisados = useRef(false);
+  useEffect(() => {
+    if (preciosRevisados.current || loading || articulosConPrecio.length === 0 || items.length === 0) return;
+    preciosRevisados.current = true;
+    const actuales = new Map(articulosConPrecio.map((a) => [a.id_articulo, a]));
+    let cambiados = 0;
+    const alDia = items.map((i) => {
+      const a = actuales.get(i.id_articulo);
+      if (a?.precio == null || (a.precio === i.precio && a.precioLista === i.precioLista)) return i;
+      cambiados++;
+      return { ...i, precio: a.precio, precioLista: a.precioLista };
+    });
+    if (cambiados === 0) return;
+    restore(alDia);
+    toast(`Actualizamos el precio de ${cambiados} producto${cambiados !== 1 ? "s" : ""}`, { duration: 5000 });
+  }, [articulosConPrecio, loading, items, restore]);
 
   const q = debouncedSearch.trim().toLowerCase();
 
@@ -485,8 +511,8 @@ export default function Mayorista() {
             para enviárnoslo.
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-promo/10 text-promo">
-              <Percent className="w-4 h-4" />
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-base sm:text-lg font-extrabold bg-promo text-promo-foreground">
+              <Percent className="w-5 h-5 shrink-0" />
               {DESCUENTO_MAYORISTA}% de descuento en todos los productos
             </span>
             <Link
@@ -708,7 +734,7 @@ export default function Mayorista() {
           >
             <div className="text-left min-w-0">
               <p className="text-xs opacity-90">
-                {totalLineas} producto{totalLineas !== 1 ? "s" : ""} en tu pedido
+                {totalLineas} producto{totalLineas !== 1 ? "s" : ""} · {DESCUENTO_MAYORISTA}% de descuento
               </p>
               <p className="text-base font-bold tabular-nums">Gs. {fmt(totalPrecio)}</p>
             </div>

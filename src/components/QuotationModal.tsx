@@ -422,13 +422,14 @@ export default function QuotationModal({
                     )}
                   </div>
                 )}
-                {pct > 0 && (
-                  <p className={`text-success font-semibold ${capturing ? 'text-2xl mt-1' : 'text-sm'}`}>
-                    Promoción aplicada: {pct}% OFF
-                  </p>
-                )}
               </div>
             </div>
+
+            {pct > 0 && (
+              <p className={`rounded-lg bg-promo text-center font-extrabold text-promo-foreground ${capturing ? 'py-3 text-4xl' : 'py-2 text-lg'}`}>
+                {pct}% de descuento aplicado
+              </p>
+            )}
 
             {/* Marcas de filtros: fila por producto → imagen | nombre | precio */}
             {filtrosList.length > 0 && (

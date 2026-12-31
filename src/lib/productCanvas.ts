@@ -172,7 +172,7 @@ export async function buildProductCanvas(
 
   // Precio
   const LISTA_H = tieneDescuento ? 38 : 0;
-  const BADGE_DESC_H = tieneDescuento ? 52 : 0;
+  const BADGE_DESC_H = tieneDescuento ? 76 : 0;
   const PRECIO_H = articulo.precio != null ? 80 : 0;
   const AHORRO_H = tieneDescuento ? 38 : 0;
 
@@ -324,11 +324,11 @@ export async function buildProductCanvas(
   if (tieneDescuento) {
     // 1. Badge "🏷️ X% OFF"
     const badgeText = `🏷️  ${pctDesc}% OFF`;
-    ctx.font = "bold 26px Arial, sans-serif";
+    ctx.font = "bold 44px Arial Black, Arial, sans-serif";
     const badgeTW = ctx.measureText(badgeText).width;
-    const bPX = 20; const bH2 = 46; const bW2 = badgeTW + bPX * 2; const bR2 = bH2 / 2;
-    ctx.fillStyle = "#fef3c7";
-    ctx.strokeStyle = ACCENT;
+    const bPX = 28; const bH2 = 70; const bW2 = badgeTW + bPX * 2; const bR2 = bH2 / 2;
+    ctx.fillStyle = "#b91c1c";
+    ctx.strokeStyle = "#b91c1c";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(PAD + bR2, y); ctx.lineTo(PAD + bW2 - bR2, y);
@@ -337,7 +337,7 @@ export async function buildProductCanvas(
     ctx.arc(PAD + bR2, y + bR2, bR2, Math.PI / 2, (3 * Math.PI) / 2);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#92400e";
+    ctx.fillStyle = "#ffffff";
     ctx.textBaseline = "middle";
     ctx.fillText(badgeText, PAD + bPX, y + bH2 / 2);
     ctx.textBaseline = "top";

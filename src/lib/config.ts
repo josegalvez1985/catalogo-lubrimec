@@ -8,12 +8,12 @@ export const API_BASE = (import.meta.env.VITE_API_BASE as string) || DEFAULT_BAS
 export const WHATSAPP_NUMBER = "595974759037";
 
 // Descuento fijo sobre el precio de lista. Lo usan el catálogo y el cotizador;
-// el usuario no puede modificarlo.
-export const DESCUENTO_PORCENTAJE = 40;
+// el usuario no puede modificarlo. El porcentaje se muestra destacado junto a los precios.
+export const DESCUENTO_PORCENTAJE = 45;
 
 // Descuento de la página mayorista. Hoy coincide con el minorista, pero se
 // declara aparte para poder moverlo sin tocar el precio del catálogo.
-export const DESCUENTO_MAYORISTA = 40;
+export const DESCUENTO_MAYORISTA = 45;
 
 // El asistente (botón flotante con chat, src/components/Asistente.tsx).
 // Necesita ANTHROPIC_API_KEY cargada en la API: si no, el botón aparece pero

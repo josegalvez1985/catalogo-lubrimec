@@ -122,7 +122,8 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
       (cliente ? `Cliente: ${cliente}\n` : "") +
       `\n${lineas.join("\n")}\n\n` +
       `${totalLineas} producto${totalLineas !== 1 ? "s" : ""} - ${totalUnidades} unidad${totalUnidades !== 1 ? "es" : ""}\n` +
-      `*TOTAL: Gs. ${fmt(totalPrecio)}*`;
+      `*TOTAL: Gs. ${fmt(totalPrecio)}*\n` +
+      `Precios con ${DESCUENTO_MAYORISTA}% de descuento.`;
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   }, [items, cliente, numero, totalLineas, totalUnidades, totalPrecio]);
 
@@ -304,7 +305,7 @@ export default function PedidoMayoristaModal({ isOpen, onClose }: Props) {
                       <span className="tabular-nums line-through">Gs. {fmt(totalLista)}</span>
                     </div>
                     <div
-                      className={`flex items-center justify-between font-semibold text-success ${"text-xs"}`}
+                      className="flex items-center justify-between rounded-md bg-promo px-2 py-1 text-sm font-extrabold text-promo-foreground"
                     >
                       <span>Descuento mayorista {DESCUENTO_MAYORISTA}%</span>
                       <span className="tabular-nums">− Gs. {fmt(ahorro)}</span>

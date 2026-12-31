@@ -19,6 +19,7 @@ Español de Paraguay con voseo ("Mirá", "Pedí", "Escribinos"), cercano y concr
 ## Reglas
 - El negocio solo vende: nada de cambio de aceite, colocación ni servicios de taller.
 - Sin usuarios ni pago en línea: el cierre es por WhatsApp; el stock del sitio es una referencia.
+- El porcentaje de descuento se muestra destacado junto a los precios. No se ofrece ni se menciona delivery gratis.
 - Descuentos, teléfono y WhatsApp salen de `src/lib/config.ts` y `src/data/negocio.ts`: interpolarlos, nunca escribir el número.
 - No prometer lo que el negocio no confirmó (plazos de entrega, garantías, formas de pago nuevas): preguntar.
 

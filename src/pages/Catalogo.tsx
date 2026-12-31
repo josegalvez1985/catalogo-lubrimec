@@ -284,8 +284,8 @@ const Catalogo = () => {
             Lubricantes, aceites, filtros y más — filtrá por categoría, marca y viscosidad.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-promo text-promo-foreground">
-              <Percent className="w-4 h-4" />
+            <p className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-base sm:text-lg font-extrabold bg-promo text-promo-foreground">
+              <Percent className="w-5 h-5 shrink-0" />
               {DESCUENTO_PORCENTAJE}% de descuento en todos los productos
             </p>
             {/* El que compra por volumen quiere el armador de pedidos, no el

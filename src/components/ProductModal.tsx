@@ -364,8 +364,8 @@ const ProductModal: React.FC<ProductModalProps> = ({
                       <span className="text-sm text-muted-foreground line-through">
                         Gs. {fmt(articulo.precioLista!)}
                       </span>
-                      <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-promo text-promo-foreground">
-                        -{pctDescuento}%
+                      <span className="text-lg font-extrabold leading-tight px-2.5 py-0.5 rounded-md whitespace-nowrap bg-promo text-promo-foreground">
+                        {pctDescuento}% OFF
                       </span>
                     </div>
                   )}

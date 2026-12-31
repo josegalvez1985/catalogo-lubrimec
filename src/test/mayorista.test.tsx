@@ -90,10 +90,10 @@ describe("Pedido mayorista", () => {
     localStorage.clear();
   });
 
-  it("aplica el 40% de descuento sobre el precio de lista", () => {
+  it("aplica el 45% de descuento sobre el precio de lista", () => {
     renderPagina();
-    // 500.000 de lista -> 300.000 con el 40% mayorista
-    expect(screen.getAllByText("Gs. 300.000").length).toBeGreaterThan(0);
+    // 500.000 de lista -> 275.000 con el 45% mayorista
+    expect(screen.getAllByText("Gs. 275.000").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Gs. 500.000").length).toBeGreaterThan(0);
   });
 
@@ -103,8 +103,8 @@ describe("Pedido mayorista", () => {
     elegir("Aceite 15W40 Balde 20L");
     elegir("Filtro de aceite W712");
 
-    // 300.000 + 60.000 = 360.000
-    expect(within(panel()).getByText("Gs. 360.000")).toBeInTheDocument();
+    // 275.000 + 55.000 = 330.000
+    expect(within(panel()).getByText("Gs. 330.000")).toBeInTheDocument();
     expect(within(panel()).getByText(/2 productos/)).toBeInTheDocument();
   });
 
@@ -114,8 +114,8 @@ describe("Pedido mayorista", () => {
     elegir("Filtro de aceite W712");
     escribirCantidad("24");
 
-    // 60.000 x 24 = 1.440.000, tanto en el subtotal de la línea como en el total
-    expect(within(panel()).getAllByText("Gs. 1.440.000")).toHaveLength(2);
+    // 55.000 x 24 = 1.320.000, tanto en el subtotal de la línea como en el total
+    expect(within(panel()).getAllByText("Gs. 1.320.000")).toHaveLength(2);
   });
 
   it("avisa cuando la cantidad pedida supera el stock", () => {
@@ -144,10 +144,14 @@ describe("Pedido mayorista", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Ver mi pedido/ })[0]);
 
     expect(await screen.findByText("Tu pedido mayorista")).toBeInTheDocument();
-    expect(screen.getByText(/Descuento mayorista 40%/)).toBeInTheDocument();
+    expect(screen.getByText("Descuento mayorista 45%")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Enviar/ })).toHaveAttribute(
       "href",
       expect.stringContaining("wa.me")
+    );
+    expect(screen.getByRole("link", { name: /Enviar/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining(encodeURIComponent("Precios con 45% de descuento."))
     );
   });
 
@@ -160,6 +164,23 @@ describe("Pedido mayorista", () => {
 
     renderPagina();
     expect(within(panel()).getByText("Filtro de aceite W712")).toBeInTheDocument();
+  });
+
+  it("actualiza los precios de un pedido guardado con otro descuento", () => {
+    localStorage.setItem(
+      "lubrimec_lista_mayorista",
+      JSON.stringify([
+        { id_articulo: 1, descripcion_articulo: "Aceite 15W40 Balde 20L", precio: 300000, precioLista: 500000, cantidad: 2 },
+      ])
+    );
+    renderPagina();
+
+    expect(within(panel()).getAllByText("Gs. 550.000")).toHaveLength(2);
+  });
+
+  it("muestra el porcentaje de descuento en cada producto", () => {
+    renderPagina();
+    expect(screen.getAllByText("45% OFF")).toHaveLength(2);
   });
 
   it("filtra por rubro", () => {

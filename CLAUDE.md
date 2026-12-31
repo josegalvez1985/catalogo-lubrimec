@@ -30,6 +30,7 @@ Sitio catálogo/e-commerce de LUBRIMEC (lubricentro en San Lorenzo, Paraguay), e
 - Por ahora el negocio **solo vende**: ni el sitio ni el asistente mencionan servicios de taller (cambio de aceite, colocación, mantenimiento). `/servicios` redirige al catálogo.
 - No hay usuarios ni pago en línea: los pedidos y consultas salen por WhatsApp.
 - Datos del negocio (teléfono, dirección, mapa, horarios, FAQ) solo en `src/data/negocio.ts`; WhatsApp, `API_BASE`, descuentos (`DESCUENTO_PORCENTAJE`, `DESCUENTO_MAYORISTA`) y `ASISTENTE_HABILITADO` solo en `src/lib/config.ts`. Nunca repetirlos a mano en otro archivo.
+- El descuento es del 45% en todos los artículos (minorista y mayorista) y el porcentaje se muestra destacado (token `promo`) en el sitio, las imágenes, WhatsApp y el asistente, junto al precio de lista y el precio con descuento. No se ofrece ni se menciona "delivery gratis" (decisión del usuario, 31/12/2026).
 - Precios en guaraníes con `Intl.NumberFormat("es-PY")` y prefijo `Gs.`.
 - Si un cambio altera lo que el cliente ve o puede hacer (páginas, precios, políticas, pasos), actualizar en el mismo cambio la guía del asistente (`armarGuia()` en `src/lib/asistente.ts`) y, si corresponde, `src/data/negocio.ts`.
 

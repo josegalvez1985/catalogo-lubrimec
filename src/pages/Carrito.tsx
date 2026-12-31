@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useCart, type CartItem } from "@/hooks/useCart";
 import { useArticulos, conPrecioWeb } from "@/hooks/useArticulos";
 import ProductPlaceholder from "@/components/ProductPlaceholder";
-import { API_BASE, WHATSAPP_NUMBER } from "@/lib/config";
+import { API_BASE, DESCUENTO_PORCENTAJE, WHATSAPP_NUMBER } from "@/lib/config";
 
 const fmt = (n: number) => new Intl.NumberFormat("es-PY").format(n);
 
@@ -65,7 +65,8 @@ const Carrito = () => {
     });
     const msg =
       `Hola, quiero hacer un pedido:\n\n${lineas.join("\n")}\n\n` +
-      `Total: Gs. ${fmt(totalPrecio)}`;
+      `Total: Gs. ${fmt(totalPrecio)}` +
+      (ahorroTotal > 0 ? `\nPrecios con ${DESCUENTO_PORCENTAJE}% de descuento.` : "");
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -157,7 +158,17 @@ const Carrito = () => {
                           <p className="text-xs text-muted-foreground mt-0.5 truncate">{item.descripcion_marca}</p>
                         )}
                         {item.precio != null ? (
-                          <p className="text-sm font-bold text-primary-text mt-1">Gs. {fmt(item.precio)}</p>
+                          <p className="text-sm font-bold text-primary-text mt-1">
+                            {item.precioLista != null && item.precioLista > item.precio && (
+                              <span className="mr-1.5 text-xs font-normal text-muted-foreground line-through">Gs. {fmt(item.precioLista)}</span>
+                            )}
+                            Gs. {fmt(item.precio)}
+                            {item.precioLista != null && item.precioLista > item.precio && (
+                              <span className="ml-1.5 rounded bg-promo px-1.5 py-0.5 text-xs font-extrabold text-promo-foreground whitespace-nowrap">
+                                {DESCUENTO_PORCENTAJE}% OFF
+                              </span>
+                            )}
+                          </p>
                         ) : (
                           <p className="text-xs text-muted-foreground italic mt-1">Precio a consultar</p>
                         )}
@@ -215,8 +226,8 @@ const Carrito = () => {
                 <span className="text-2xl font-bold text-primary-text tabular-nums">Gs. {fmt(totalPrecio)}</span>
               </div>
               {ahorroTotal > 0 && (
-                <p className="text-sm font-semibold text-success text-right mb-2 -mt-1">
-                  Ahorrás Gs. {fmt(ahorroTotal)} con el descuento web
+                <p className="mb-3 rounded-lg bg-promo px-3 py-2 text-center text-base font-extrabold text-promo-foreground">
+                  {DESCUENTO_PORCENTAJE}% de descuento: ahorrás Gs. {fmt(ahorroTotal)}
                 </p>
               )}
               {/* En el celular el botón de pedido vive en la barra fija de abajo */}
@@ -251,6 +262,9 @@ const Carrito = () => {
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground leading-none">Total</p>
                   <p className="text-lg font-bold text-primary-text tabular-nums leading-tight">Gs. {fmt(totalPrecio)}</p>
+                  {ahorroTotal > 0 && (
+                    <p className="text-xs font-extrabold text-promo">{DESCUENTO_PORCENTAJE}% de descuento</p>
+                  )}
                 </div>
                 <a
                   href={buildWhatsappUrl()}

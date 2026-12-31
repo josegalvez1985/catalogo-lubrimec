@@ -18,7 +18,7 @@ import {
 import lubrimecLogo from "@/assets/lubrimec-logo-sm.png";
 import lubriautoLogo from "@/assets/lubriauto-logo-sm.png";
 import { DIRECCION, MAPA_URL, TELEFONO } from "@/data/negocio";
-import { DESCUENTO_MAYORISTA, WHATSAPP_NUMBER } from "@/lib/config";
+import { DESCUENTO_MAYORISTA, DESCUENTO_PORCENTAJE, WHATSAPP_NUMBER } from "@/lib/config";
 
 // Viscosidades comunes para el acceso rápido; el catálogo normaliza el texto del filtro.
 const VISCOSIDADES_RAPIDAS = ["10W30", "15W40", "20W50", "5W30"];
@@ -114,9 +114,20 @@ export default function Home() {
             initial="hidden"
             animate="visible"
             custom={3}
-            className="text-base text-muted-foreground dark:text-white/75 max-w-xl mx-auto mb-10 dark:drop-shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
+            className="text-base text-muted-foreground dark:text-white/75 max-w-xl mx-auto mb-6 dark:drop-shadow-[0_1px_6px_rgba(0,0,0,0.4)]"
           >
             Lubricantes, filtros, aceites, grasas y líquidos para autos, motos y camiones. Mirá precios y stock en línea y pedí por WhatsApp.
+          </motion.p>
+
+          <motion.p
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            custom={4}
+            className="mx-auto mb-8 w-fit rounded-2xl bg-promo px-6 py-3 text-promo-foreground shadow-lg"
+          >
+            <span className="block text-4xl sm:text-5xl font-extrabold leading-none">{DESCUENTO_PORCENTAJE}% OFF</span>
+            <span className="mt-1 block text-sm sm:text-base font-semibold">en todos los productos</span>
           </motion.p>
 
           {/* CTA buttons */}
@@ -124,7 +135,7 @@ export default function Home() {
             variants={fadeUp}
             initial="hidden"
             animate="visible"
-            custom={4}
+            custom={5}
             className="flex flex-col sm:flex-row gap-4 justify-center"
           >
             <Link
@@ -175,7 +186,8 @@ export default function Home() {
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-foreground">Pedido mayorista</span>
                 <span className="block text-xs text-muted-foreground">
-                  Armá tu lista por volumen con {DESCUENTO_MAYORISTA}% de descuento
+                  Armá tu lista por volumen con{" "}
+                  <span className="font-bold text-promo">{DESCUENTO_MAYORISTA}% de descuento</span>
                 </span>
               </span>
             </span>

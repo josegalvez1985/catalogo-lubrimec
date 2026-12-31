@@ -1076,6 +1076,10 @@ export default function Cotizador() {
           <p className="text-muted-foreground text-sm ml-13">
             Seleccioná el modelo de tu vehículo para comenzar la cotización.
           </p>
+          <p className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full text-base font-extrabold bg-promo text-promo-foreground">
+            <Percent className="w-5 h-5 shrink-0" />
+            {DESCUENTO_PORCENTAJE}% de descuento en todos los productos
+          </p>
         </div>
       </div>
 
@@ -1530,10 +1534,10 @@ export default function Cotizador() {
                   )}
                 </div>
                 {/* Descuento fijo: informativo, no editable */}
-                <div className="mt-4 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
-                  <Percent className="w-5 h-5 text-primary-text shrink-0" />
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-promo/30 bg-promo/5 px-4 py-3">
+                  <Percent className="w-5 h-5 text-promo shrink-0" />
                   <p className="text-sm text-foreground">
-                    <span className="font-bold text-primary-text">{DESCUENTO_PORCENTAJE}% de descuento</span>{" "}
+                    <span className="text-base font-extrabold text-promo">{DESCUENTO_PORCENTAJE}% de descuento</span>{" "}
                     aplicado automáticamente sobre el precio de lista.
                   </p>
                 </div>
@@ -1645,6 +1649,11 @@ export default function Cotizador() {
                                     <span className="font-bold text-primary-text">
                                       {fmtGs(bruto * (1 - DESCUENTO_PORCENTAJE / 100))}
                                     </span>
+                                    {DESCUENTO_PORCENTAJE > 0 && (
+                                      <span className="ml-1.5 rounded bg-promo px-1.5 py-0.5 font-extrabold text-promo-foreground whitespace-nowrap">
+                                        {DESCUENTO_PORCENTAJE}% OFF
+                                      </span>
+                                    )}
                                   </span>
                                 )}
                                 {info &&
@@ -1974,7 +1983,7 @@ export default function Cotizador() {
                   {selectedAceites.length > 0 && (
                     <p className="text-xs text-muted-foreground mt-1">
                       Descuento:{" "}
-                      <span className="text-primary-text font-semibold">
+                      <span className="rounded bg-promo px-1.5 py-0.5 text-sm font-extrabold text-promo-foreground">
                         {DESCUENTO_PORCENTAJE}%
                       </span>
                     </p>

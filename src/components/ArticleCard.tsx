@@ -169,12 +169,12 @@ const ArticleCard: React.FC<Props> = ({ articulo, searchQuery, rankBadge, onOpen
         {articulo.precio != null && (
           <>
             {tieneDescuento && (
-              <div className="flex flex-wrap items-center gap-x-1.5">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span className="text-xs text-muted-foreground line-through whitespace-nowrap">
                   Gs. {fmt(articulo.precioLista!)}
                 </span>
-                <span className="text-xs font-bold px-1.5 rounded whitespace-nowrap bg-promo text-promo-foreground">
-                  -{pctDescuento}%
+                <span className="text-sm sm:text-base font-extrabold leading-tight px-2 py-0.5 rounded-md whitespace-nowrap bg-promo text-promo-foreground">
+                  {pctDescuento}% OFF
                 </span>
               </div>
             )}

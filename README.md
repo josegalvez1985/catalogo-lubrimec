@@ -186,7 +186,7 @@ Fuera de `/web/`: `GET ${API_BASE}/articulos/{id}/imagen` redirige a la foto del
 - Detalle de producto en un `Dialog` (foco atrapado, Escape), con navegación por teclado, swipe móvil, selector de cantidad, viscosidad y "Copiar imagen del producto" (PNG con marca, precio y stock; solo en el detalle).
 - Si los productos no cargan: "No pudimos cargar los productos" con **Reintentar** y "Consultá por WhatsApp", nunca "sin resultados".
 - Badges de "más vendidos" (`src/lib/salesRanking.ts`).
-- **Descuento fijo del 40%** sobre el precio de lista (`DESCUENTO_PORCENTAJE` en `src/lib/config.ts`): se muestran los dos precios. `conPrecioWeb` (`useArticulos.tsx`) es el único cálculo; lo usan catálogo y carrito.
+- **Descuento fijo del 45%** sobre el precio de lista (`DESCUENTO_PORCENTAJE` en `src/lib/config.ts`): se muestran los dos precios y el porcentaje destacado. `conPrecioWeb` (`useArticulos.tsx`) es el único cálculo; lo usan catálogo y carrito.
 - Sincronización de filtros con URL (`?q=&rubro=&marca=&viscosidad=`). `viscosidad` acepta el id o el texto (`/catalogo?viscosidad=20W50`, como los accesos rápidos de Inicio).
 
 ### Carrito (`/carrito`)
@@ -203,7 +203,7 @@ Fuera de `/web/`: `GET ${API_BASE}/articulos/{id}/imagen` redirige a la foto del
 - Selector de **existencia**: "Con Stock" filtra por disponibilidad; "Todos" muestra todo sin controlar stock.
 - Cada aceite muestra precio de lista, precio web y stock. Cantidad en litros o galones: si todos los aceites de la marca se venden en la misma unidad, se muestra solo esa (con la equivalencia); si no, las dos. El cálculo no cambia.
 - Filtros: tocar la marca elegida la saca; "No lo necesito" lo excluye. Al cambiar de modelo se limpian los filtros del anterior.
-- **Descuento fijo del 40%** (no editable), compartido con el catálogo.
+- **Descuento fijo del 45%** (no editable), compartido con el catálogo.
 - Las listas se cargan con React Query; si una falla se ve **Reintentar** y "Consultá por WhatsApp" (no "sin resultados").
 - Lo elegido se guarda en `sessionStorage` (`lubrimec_cotizador`, sin precios): salir y volver en la misma pestaña no lo pierde.
 - Consulta los precios a la API.
@@ -221,7 +221,8 @@ Fuera de `/web/`: `GET ${API_BASE}/articulos/{id}/imagen` redirige a la foto del
 - Pedir más que el stock actual está permitido (se avisa en la fila): el stock es una referencia, el pedido se confirma por WhatsApp.
 - El pedido se guarda en `localStorage` (`lubrimec_lista_mayorista`), separado del carrito minorista para que vaciar uno no borre el otro.
 - "Ver mi pedido" abre un `Dialog` (pantalla completa en el celular) con el documento del pedido (tipo remito, con número y fecha) y tres salidas: **Descargar** PNG, **Copiar** al portapapeles y **Enviar** por WhatsApp.
-- Descuento en `DESCUENTO_MAYORISTA` (`src/lib/config.ts`). Hoy es 40%, igual que el minorista, pero se declara aparte para poder moverlo sin tocar el catálogo.
+- Al abrir la página, los precios de un pedido guardado se comparan con los actuales; si cambiaron, se actualizan y se avisa (igual que el carrito).
+- Descuento en `DESCUENTO_MAYORISTA` (`src/lib/config.ts`). Hoy es 45%, igual que el minorista, pero se declara aparte para poder moverlo sin tocar el catálogo.
 - Entradas al armador: menú principal y footer, más un enlace en el banner de descuento del catálogo.
 
 ### Contacto (`/contacto`)
@@ -362,7 +363,7 @@ node -e "const c=require('./public/catalogo.json');console.log('con stock:',c.pr
 
 El script detecta las fotos que ya existen en `public/img/`, aunque no se vuelvan a pasar como argumentos. Si no hay foto propia local, `imagen_publicable` apunta al logo de respaldo.
 
-**Descuento.** El 40% está en un solo lugar, `DESCUENTO_PORCENTAJE` en `src/lib/config.ts`: el script lo lee de ahí. El archivo es una foto: si cambia, hay que regenerar `catalogo.json`.
+**Descuento.** El 45% está en un solo lugar, `DESCUENTO_PORCENTAJE` en `src/lib/config.ts`: el script lo lee de ahí. El archivo es una foto: si cambia, hay que regenerar `catalogo.json`.
 
 ### Diseño y accesibilidad
 - **Tokens de color** en `src/index.css` (claro y oscuro) y `tailwind.config.ts`, con contraste AA (≥ 4,5:1):
